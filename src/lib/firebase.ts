@@ -138,21 +138,26 @@ export function subscribeAuthChanges(cb: (email: string | null) => void): () => 
 export async function tryFirebaseEmailSignIn(
   email: string,
   password: string
-): Promise<{ ok: boolean; code?: string; uid?: string }> {
+): Promise<{ ok: boolean; code?: string; uid?: string; message?: string }> {
   try {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     return { ok: true, uid: cred.user.uid };
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code || 'unknown';
-    if (code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
+    const message = (err as { message?: string })?.message || '';
+    if (code === 'auth/user-not-found') {
       try {
         const created = await createUserWithEmailAndPassword(auth, email, password);
         return { ok: true, uid: created.user.uid };
       } catch (createErr: unknown) {
-        return { ok: false, code: (createErr as { code?: string })?.code || code };
+        return {
+          ok: false,
+          code: (createErr as { code?: string })?.code || code,
+          message: (createErr as { message?: string })?.message || message,
+        };
       }
     }
-    return { ok: false, code };
+    return { ok: false, code, message };
   }
 }
 
