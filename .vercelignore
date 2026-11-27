@@ -1,0 +1,12 @@
+node_modules
+dist
+.data
+.uploads
+.git
+.DS_Store
+*.local
+bun.lock
+bun.lockb
+api/ai.*
+api/*.ts
+api/*.cjs
