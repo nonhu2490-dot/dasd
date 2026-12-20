@@ -1,151 +1,201 @@
-import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, ArrowUpRight, Calculator, MapPin, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowRight,
+  Building2,
+  Calculator,
+  CheckCircle2,
+  Crown,
+  Heart,
+  Home,
+  Instagram,
+  KeyRound,
+  List,
+  Map as MapIcon,
+  MapPin,
+  Phone,
+  Search,
+  Sparkles,
+  Youtube,
+} from 'lucide-react';
 import type {
+  Development,
   LandingPage,
   Property,
   PropertyFilters,
   TenantConfig,
 } from '../types/realEstate';
-import {
-  EDITORIAL_TERRACE_IMAGE,
-  HERO_FALLBACK_IMAGE,
-  REGION_AVENUE_IMAGE,
-} from '../data/defaults';
-import { formatBRL } from '../lib/formatters';
+import { HERO_FALLBACK_IMAGE } from '../data/defaults';
+import { buildWhatsAppLink, formatBRL } from '../lib/formatters';
 import { PropertyCard } from '../components/PropertyCard';
 import { LeadForm } from '../components/LeadForm';
 import { SafeImage } from '../components/SafeImage';
 import { BrandLogo } from '../components/BrandLogo';
-import { EditorialMarquee, SpotlightCard } from '../components/ModernEffects';
-
-gsap.registerPlugin(ScrollTrigger);
+import { DfRegionMap } from '../components/DfRegionMap';
 
 interface HomePageProps {
   tenant: TenantConfig;
   properties: Property[];
+  developments: Development[];
   landingPages: LandingPage[];
   onNavigate: (path: string) => void;
   onQuickSearch: (partial: Partial<PropertyFilters>) => void;
 }
 
+type SearchTab = 'venda' | 'lancamento' | 'pronto' | 'mcmv';
+type ListingFilterTab =
+  | 'todos'
+  | 'Noroeste'
+  | 'pronto'
+  | 'alto_padrao'
+  | 'facilitado'
+  | 'favoritos';
+
+const FAVORITES_KEY = 'imovel_ici_favorites_v1';
+
+const STAGE_LABELS: Record<Development['stage'], string> = {
+  lancamento: 'Lançamento',
+  em_obras: 'Em construção',
+  pronto: 'Pronto para morar',
+};
+
 export function HomePage({
   tenant,
   properties,
+  developments,
   landingPages,
   onNavigate,
   onQuickSearch,
 }: HomePageProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [txType, setTxType] = useState<'todos' | 'venda' | 'aluguel'>('todos');
-  const [propType, setPropType] = useState<'todos' | 'apartamento' | 'comercial'>('todos');
+  // DFimóveis Multi-Tab Search Hub State
+  const [searchTab, setSearchTab] = useState<SearchTab>('venda');
+  const [propType, setPropType] = useState<PropertyFilters['propertyType']>('todos');
   const [region, setRegion] = useState('');
-  const [furnishedOnly, setFurnishedOnly] = useState(false);
+  const [minBeds, setMinBeds] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(0);
+  const [keyword, setKeyword] = useState('');
 
-  // Interactive Financial Planner State
-  const [simMode, setSimMode] = useState<'compra' | 'locacao'>('compra');
-  const [simValue, setSimValue] = useState(680000);
-  const [simDownPct, setSimDownPct] = useState(25);
+  // Quick Showcase Tab & Favorites (localStorage)
+  const [listingTab, setListingTab] = useState<ListingFilterTab>('todos');
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(FAVORITES_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Regions section view toggle (Classic DFimóveis List vs Interactive SVG Map)
+  const [regionView, setRegionView] = useState<'lista' | 'mapa'>('lista');
+
+  // Interactive Financial Planner State (Banco/MCMV vs Plano Direto 72x)
+  const [simMode, setSimMode] = useState<'financiamento' | 'direto72'>('financiamento');
+  const [simValue, setSimValue] = useState(591000);
+  const [simDownPct, setSimDownPct] = useState(20);
   const [simYears, setSimYears] = useState(30);
-  const [simRent, setSimRent] = useState(3800);
-  const [simCondo, setSimCondo] = useState(720);
-  const [simIptu, setSimIptu] = useState(160);
 
   useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || !containerRef.current) return;
+    try {
+      window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [favorites]);
 
-    const ctx = gsap.context(() => {
-      gsap.from('.hero-animate', {
-        y: 26,
-        opacity: 0,
-        duration: 0.9,
-        stagger: 0.1,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      });
+  const toggleFavorite = (id: string) => {
+    setFavorites((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
-      gsap.to('.hero-bg-image', {
-        yPercent: 12,
-        scale: 1.08,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: '.hero-section',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true,
-        },
-      });
+  const publishedProps = properties.filter((p) => p.published);
+  const publishedDevs = developments.filter((d) => d.published);
 
-      gsap.utils.toArray<HTMLElement>('.reveal-section').forEach((section) => {
-        gsap.from(section, {
-          y: 28,
-          opacity: 0,
-          duration: 0.75,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 86%',
-            once: true,
-          },
-        });
-      });
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
-
-  const featuredProperties = properties
-    .filter((p) => p.published)
-    .sort((a, b) => Number(b.featured) - Number(a.featured))
-    .slice(0, 6);
+  const filteredShowcase = publishedProps.filter((p) => {
+    if (listingTab === 'favoritos') return favorites.includes(p.id);
+    if (listingTab === 'Noroeste') return p.neighborhood === 'Noroeste';
+    if (listingTab === 'alto_padrao') return p.salePrice >= 1000000;
+    if (listingTab === 'facilitado') return p.salePrice <= 600000;
+    if (listingTab === 'pronto')
+      return (
+        p.description.toLowerCase().includes('pronto') ||
+        p.subtitle.toLowerCase().includes('pronto') ||
+        p.features.some((f) => f.toLowerCase().includes('pronto'))
+      );
+    return true;
+  });
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (searchTab === 'lancamento') {
+      onNavigate('/empreendimentos');
+      return;
+    }
+    let queryTerm = keyword.trim();
+    let effectiveMax = maxPrice;
+    if (searchTab === 'mcmv' && !queryTerm && effectiveMax === 0) {
+      effectiveMax = 300000;
+    }
+    if (searchTab === 'pronto' && !queryTerm) {
+      queryTerm = 'pronto';
+    }
     onQuickSearch({
-      transactionType: txType,
+      transactionType: 'venda',
       propertyType: propType,
       neighborhood: region,
-      furnishedOnly,
+      minBedrooms: minBeds,
+      maxPrice: effectiveMax,
+      query: queryTerm,
     });
     onNavigate('/imoveis');
   };
 
-  // Price Simulation Calculation
+  const handleRegionExplore = (reg: string) => {
+    const matchingLp = landingPages.find(
+      (lp) => lp.published && lp.targetRegion.toLowerCase() === reg.toLowerCase()
+    );
+    if (matchingLp) {
+      onNavigate(`/lp/${matchingLp.slug}`);
+    } else {
+      onQuickSearch({ neighborhood: reg });
+      onNavigate('/imoveis');
+    }
+  };
+
+  // Calculations
   const financedAmount = simValue * (1 - simDownPct / 100);
-  const monthlyRate = 0.0085; // ~10.7% a.a. reference
+  const monthlyRate = 0.0085;
   const totalMonths = simYears * 12;
   const estimatedInstallment =
     totalMonths > 0
       ? (financedAmount * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -totalMonths))
       : 0;
-  const totalMonthlyRental = simRent + simCondo + simIptu;
 
-  const regionDescriptions: Record<string, string> = {
-    Ipiranga:
-      'Tradição residencial, parques históricos, comércio consolidado e mobilidade sobre trilhos.',
-    'Vila Liviero':
-      'Custo-benefício estratégico na Zona Sul com forte vocação residencial e comercial.',
-    'Jardim São Savério':
-      'Ruas tranquilas e arborizadas com condomínios de lazer completo para famílias.',
-    'Alto do Ipiranga':
-      'Proximidade imediata à Linha 2-Verde do Metrô com apartamentos modernos e mobiliados.',
-    Sacomã:
-      'Entroncamento de mobilidade junto ao Terminal Sacomã, ideal para moradia e lojas de rua.',
-  };
+  const sinalTotal = simValue * 0.24;
+  const semestraisTotal = simValue * 0.18;
+  const saldoMensal = simValue - sinalTotal - semestraisTotal;
+  const parcelaMensal72 = saldoMensal / 72;
+  const parcelaSemestral12 = semestraisTotal / 12;
+
+  const whatsappUrl = buildWhatsAppLink(
+    tenant.whatsapp,
+    `Olá! Vim pelo site da ${tenant.companyName} (@imovel_ici) e gostaria de atendimento sobre imóveis no DF.`
+  );
 
   return (
-    <div ref={containerRef} className="overflow-x-hidden">
-      {/* 1. Cinematic Hero Section */}
-      <section className="hero-section relative min-h-[82vh] lg:min-h-[88vh] flex flex-col justify-end bg-neutral-950 text-white overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden">
+    <div className="bg-[#F4F6F9] overflow-x-clip">
+      {/* 1. HERO PORTAL DE BUSCA (Estrutura fiel ao DFimóveis) */}
+      <section className="relative bg-[#002F5F] text-white overflow-hidden">
+        <div className="absolute inset-0">
           <img
             src={HERO_FALLBACK_IMAGE}
-            alt="Arquitetura residencial em São Paulo — A D S Imóveis"
+            alt="Panorama de Brasília e Setor Noroeste — Distrito Federal"
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
             referrerPolicy="no-referrer"
-            className="hero-bg-image w-full h-full object-cover scale-102"
+            className="w-full h-full object-cover"
           />
           <div
             className="absolute inset-0"
@@ -153,129 +203,346 @@ export function HomePage({
           />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-24 pb-10 space-y-8">
-          <div className="max-w-3xl space-y-4">
-            <p className="hero-animate text-xs sm:text-sm tracking-[0.18em] uppercase text-white/85 font-medium">
-              {tenant.companyName} · {tenant.slogan} · CRECI {tenant.creci}
-            </p>
-            <h1 className="hero-animate font-display text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.06] tracking-tight text-balance">
-              {tenant.heroHeadline}
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 space-y-6">
+          <div className="max-w-3xl mx-auto text-center space-y-2.5">
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.12] text-balance drop-shadow-sm">
+              Encontre o seu imóvel no Distrito Federal
             </h1>
-            <p className="hero-animate text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed">
-              {tenant.heroSubheadline}
+            <p className="text-sm sm:text-base text-slate-100/95 font-medium">
+              {tenant.companyName} · {tenant.slogan} · {tenant.creci} · {tenant.phone}
             </p>
           </div>
 
-          {/* Frosted Glass Quick Property Search Bar */}
-          <form
-            onSubmit={handleSearchSubmit}
-            className="hero-animate bg-[var(--surface-bg)]/95 backdrop-blur-xl text-[var(--ink-primary)] border border-[var(--border-color)] rounded-[var(--radius-card)] p-4 sm:p-5 shadow-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
-          >
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--ink-muted)] block">
-                Finalidade
-              </label>
-              <div className="grid grid-cols-3 gap-1 p-1 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg">
-                {(
-                  [
-                    { id: 'todos', label: 'Todos' },
-                    { id: 'venda', label: 'Venda' },
-                    { id: 'aluguel', label: 'Aluguel' },
-                  ] as const
-                ).map((opt) => (
+          {/* Card Branco Central de Busca (assinatura visual do DFimóveis) */}
+          <div className="max-w-6xl mx-auto">
+            {/* Abas encostadas no topo do card branco */}
+            <div className="flex items-end gap-1 pl-0 sm:pl-2 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { id: 'venda', label: 'Venda' },
+                  { id: 'lancamento', label: 'Imóvel Novo' },
+                  { id: 'pronto', label: 'Pronto para Morar' },
+                  { id: 'mcmv', label: 'Minha Casa Minha Vida' },
+                ] as const
+              ).map((tab) => {
+                const isActive = searchTab === tab.id;
+                return (
                   <button
-                    key={opt.id}
+                    key={tab.id}
                     type="button"
-                    onClick={() => setTxType(opt.id)}
-                    className={`py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                      txType === opt.id
-                        ? 'bg-[var(--surface-bg)] text-[var(--ink-primary)] shadow-sm'
-                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                    onClick={() => setSearchTab(tab.id)}
+                    className={`px-3.5 sm:px-5 py-2.5 min-h-[42px] text-xs sm:text-sm font-bold rounded-t-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      isActive
+                        ? 'bg-white text-[#004488] border-t-[3px] border-t-[#F58220] shadow-xs'
+                        : 'bg-[#002F5F]/75 text-white hover:bg-[#004488] backdrop-blur-xs'
                     }`}
                   >
-                    {opt.label}
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Corpo branco com filtros hierárquicos DFimóveis */}
+            <div className="bg-white text-[#1A2B44] rounded-b-lg rounded-tr-lg shadow-2xl border border-[#DCE3EC]">
+              <form
+                onSubmit={handleSearchSubmit}
+                className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end"
+              >
+                <label className="lg:col-span-3 space-y-1 block">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-[#52657E] block">
+                    Cidade / Região (DF)
+                  </span>
+                  <select
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value)}
+                    className="w-full h-11 px-3 text-sm font-medium bg-white border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#004488] focus:ring-1 focus:ring-[#004488]"
+                  >
+                    <option value="">Todas as regiões do DF</option>
+                    {tenant.regions.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="lg:col-span-2 space-y-1 block">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-[#52657E] block">
+                    Tipo de Imóvel
+                  </span>
+                  <select
+                    value={propType}
+                    onChange={(e) =>
+                      setPropType(e.target.value as PropertyFilters['propertyType'])
+                    }
+                    className="w-full h-11 px-3 text-sm font-medium bg-white border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#004488] focus:ring-1 focus:ring-[#004488]"
+                  >
+                    <option value="todos">Todos os tipos</option>
+                    <option value="apartamento">Apartamento</option>
+                    <option value="studio">1 Quarto / Studio</option>
+                    <option value="casa">Casa</option>
+                    <option value="comercial">Comercial</option>
+                    <option value="terreno">Lote / Terreno</option>
+                  </select>
+                </label>
+
+                <label className="lg:col-span-2 space-y-1 block">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-[#52657E] block">
+                    Quartos
+                  </span>
+                  <select
+                    value={minBeds}
+                    onChange={(e) => setMinBeds(Number(e.target.value))}
+                    className="w-full h-11 px-3 text-sm font-medium bg-white border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#004488] focus:ring-1 focus:ring-[#004488]"
+                  >
+                    <option value={0}>Indiferente</option>
+                    <option value={1}>1+ quarto</option>
+                    <option value={2}>2+ quartos</option>
+                    <option value={3}>3+ quartos</option>
+                    <option value={4}>4+ quartos</option>
+                  </select>
+                </label>
+
+                <label className="lg:col-span-2 space-y-1 block">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-[#52657E] block">
+                    Valor até
+                  </span>
+                  <select
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(Number(e.target.value))}
+                    className="w-full h-11 px-3 text-sm font-medium bg-white border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#004488] focus:ring-1 focus:ring-[#004488]"
+                  >
+                    <option value={0}>Sem limite</option>
+                    <option value={300000}>Até R$ 300 mil</option>
+                    <option value={600000}>Até R$ 600 mil</option>
+                    <option value={1000000}>Até R$ 1 milhão</option>
+                    <option value={2000000}>Até R$ 2 milhões</option>
+                  </select>
+                </label>
+
+                <div className="lg:col-span-3 flex gap-2">
+                  <input
+                    type="text"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                    placeholder="Edifício ou bairro..."
+                    aria-label="Edifício ou palavra-chave"
+                    className="flex-1 min-w-0 h-11 px-3 text-sm bg-white border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#004488] focus:ring-1 focus:ring-[#004488]"
+                  />
+                  <button
+                    type="submit"
+                    className="btn-shimmer h-11 px-5 inline-flex items-center justify-center gap-1.5 text-sm font-extrabold uppercase tracking-wide rounded-md bg-[#F58220] text-white hover:bg-[#DE6F10] transition-colors whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
+                  >
+                    <Search className="w-4 h-4" />
+                    Buscar
+                  </button>
+                </div>
+              </form>
+
+              {/* Atalhos rápidos dentro da barra de busca (padrão DFimóveis) */}
+              <div className="px-4 sm:px-5 py-2.5 bg-[#F8FAFC] border-t border-[#E6ECF3] rounded-b-lg flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                <span className="font-bold text-[#52657E]">Mais buscados:</span>
+                {[
+                  { label: 'Noroeste', action: () => handleRegionExplore('Noroeste') },
+                  {
+                    label: 'Venice Park (72x)',
+                    action: () => onNavigate('/imovel/venice-park-apto-205d-pronto'),
+                  },
+                  { label: 'Guará II', action: () => handleRegionExplore('Guará II') },
+                  { label: 'Park Sul', action: () => handleRegionExplore('Park Sul') },
+                  { label: 'Sobradinho', action: () => handleRegionExplore('Sobradinho') },
+                  {
+                    label: 'Samambaia MCMV',
+                    action: () => {
+                      onQuickSearch({ neighborhood: 'Samambaia' });
+                      onNavigate('/imoveis');
+                    },
+                  },
+                  {
+                    label: 'Cobertura Duplex',
+                    action: () => onNavigate('/imovel/cobertura-duplex-sqnw-106-noroeste'),
+                  },
+                ].map((link) => (
+                  <button
+                    key={link.label}
+                    type="button"
+                    onClick={link.action}
+                    className="font-semibold text-[#004488] hover:text-[#F58220] hover:underline transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    {link.label}
                   </button>
                 ))}
               </div>
             </div>
-
-            <label className="space-y-1.5 block">
-              <span className="text-xs font-medium text-[var(--ink-muted)] block">
-                Tipo de imóvel
-              </span>
-              <select
-                value={propType}
-                onChange={(e) =>
-                  setPropType(e.target.value as 'todos' | 'apartamento' | 'comercial')
-                }
-                className="w-full h-10 px-3 text-sm bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[var(--accent-color)]"
-              >
-                <option value="todos">Apartamentos e Comerciais</option>
-                <option value="apartamento">Apartamento Residencial</option>
-                <option value="comercial">Loja / Imóvel Comercial</option>
-              </select>
-            </label>
-
-            <label className="space-y-1.5 block">
-              <span className="text-xs font-medium text-[var(--ink-muted)] block">
-                Região em São Paulo
-              </span>
-              <select
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                className="w-full h-10 px-3 text-sm bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[var(--accent-color)]"
-              >
-                <option value="">Todas as regiões</option>
-                {tenant.regions.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex items-center gap-2.5 h-10 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg cursor-pointer text-xs font-medium text-[var(--ink-primary)]">
-              <input
-                type="checkbox"
-                checked={furnishedOnly}
-                onChange={(e) => setFurnishedOnly(e.target.checked)}
-                className="accent-[var(--accent-color)]"
-              />
-              <span>Apenas mobiliados</span>
-            </label>
-
-            <button
-              type="submit"
-              className="h-10 px-5 inline-flex items-center justify-center gap-2 text-sm font-medium rounded-lg bg-[var(--accent-color)] text-[var(--accent-text)] hover:opacity-90 transition-opacity whitespace-nowrap"
-            >
-              <Search className="w-4 h-4" />
-              Buscar oportunidades
-            </button>
-          </form>
+          </div>
         </div>
       </section>
 
-      {/* Architectural Marquee Ribbon */}
-      <EditorialMarquee
-        items={[
-          'A D S Imóveis e Intermediações de Negócios',
-          `CRECI ${tenant.creci}`,
-          'Vendas e Locações em São Paulo',
-          ...tenant.regions,
-        ]}
-      />
-
-      {/* 2. Featured Properties (Sales & Rentals) */}
-      <section className="reveal-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 space-y-10">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border-color)] pb-6">
-          <div className="space-y-2 max-w-2xl">
-            <p className="text-xs uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-              Seleção em São Paulo · Vendas e Locações
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] text-balance">
-              Imóveis em destaque na capital paulista
-            </h2>
+      {/* 2. BARRA DE ATALHOS POR CATEGORIA (Limpa, branca, estilo portal) */}
+      <section className="bg-white border-b border-[#DCE3EC]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 lg:divide-x divide-[#E6ECF3]">
+            {[
+              {
+                label: 'Pronto para Morar',
+                icon: KeyRound,
+                action: () => {
+                  onQuickSearch({ query: 'pronto' });
+                  onNavigate('/imoveis');
+                },
+              },
+              {
+                label: 'Imóveis Novos',
+                icon: Sparkles,
+                action: () => onNavigate('/empreendimentos'),
+              },
+              {
+                label: 'Coberturas & Luxo',
+                icon: Crown,
+                action: () => {
+                  onQuickSearch({ neighborhood: 'Noroeste' });
+                  onNavigate('/imoveis');
+                },
+              },
+              {
+                label: '2 e 3 Quartos',
+                icon: Building2,
+                action: () => {
+                  onQuickSearch({ minBedrooms: 2 });
+                  onNavigate('/imoveis');
+                },
+              },
+              {
+                label: 'MCMV / Até 300 mil',
+                icon: Home,
+                action: () => {
+                  onQuickSearch({ maxPrice: 300000 });
+                  onNavigate('/imoveis');
+                },
+              },
+              {
+                label: 'Plano Direto 72x',
+                icon: Calculator,
+                action: () => {
+                  setSimMode('direto72');
+                  document.getElementById('simulador')?.scrollIntoView({ behavior: 'smooth' });
+                },
+              },
+            ].map((cat) => {
+              const Icon = cat.icon;
+              return (
+                <button
+                  key={cat.label}
+                  type="button"
+                  onClick={cat.action}
+                  className="group py-4 px-3 flex items-center justify-center gap-2.5 text-center hover:bg-[#F4F6F9] transition-colors cursor-pointer"
+                >
+                  <Icon className="w-4 h-4 text-[#004488] group-hover:text-[#F58220] transition-colors shrink-0" />
+                  <span className="text-xs font-bold text-[#1A2B44] group-hover:text-[#004488] whitespace-nowrap">
+                    {cat.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+        </div>
+      </section>
+
+      {/* 3. IMÓVEIS EM DESTAQUE (Grade classificados DFimóveis + Favoritos) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[#DCE3EC] pb-4">
+          <div>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1A2B44]">
+              Imóveis em Destaque no DF
+            </h2>
+            <p className="text-sm text-[#52657E] mt-0.5 tabular-nums">
+              {publishedProps.length} oportunidades selecionadas pela Imóvel Ici (@imovel_ici)
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'todos', label: 'Todos' },
+                { id: 'Noroeste', label: 'Noroeste' },
+                { id: 'pronto', label: 'Prontos' },
+                { id: 'alto_padrao', label: 'Alto Padrão' },
+                { id: 'facilitado', label: 'Facilitados' },
+                {
+                  id: 'favoritos',
+                  label: `Favoritos${favorites.length > 0 ? ` (${favorites.length})` : ''}`,
+                },
+              ] as const
+            ).map((tab) => {
+              const active = listingTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setListingTab(tab.id)}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-[#004488] text-white border-[#004488]'
+                      : 'bg-white text-[#334155] border-[#DCE3EC] hover:border-[#004488] hover:text-[#004488]'
+                  }`}
+                >
+                  {tab.id === 'favoritos' && (
+                    <Heart className={`w-3 h-3 ${active ? 'fill-current' : 'text-[#F58220]'}`} />
+                  )}
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={listingTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+          >
+            {filteredShowcase.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredShowcase.slice(0, 9).map((property) => (
+                  <PropertyCard
+                    key={property.id}
+                    property={property}
+                    whatsapp={tenant.whatsapp}
+                    isFavorite={favorites.includes(property.id)}
+                    onToggleFavorite={toggleFavorite}
+                    onSelect={(slug) => onNavigate(`/imovel/${slug}`)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="bg-white border border-[#DCE3EC] rounded-lg p-10 text-center space-y-2">
+                <p className="font-display text-lg font-bold text-[#1A2B44]">
+                  {listingTab === 'favoritos'
+                    ? 'Você ainda não salvou nenhum imóvel nos favoritos.'
+                    : 'Nenhum imóvel encontrado nesta categoria.'}
+                </p>
+                <p className="text-xs text-[#52657E]">
+                  {listingTab === 'favoritos'
+                    ? 'Clique no ícone de coração nos imóveis para salvá-los aqui.'
+                    : 'Experimente selecionar outra aba ou ver o catálogo completo.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setListingTab('todos')}
+                  className="mt-2 px-4 py-2 text-xs font-bold rounded-md bg-[#004488] text-white cursor-pointer"
+                >
+                  Ver todos os imóveis
+                </button>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        <div className="flex justify-center pt-2">
           <button
             type="button"
             onClick={() => {
@@ -283,494 +550,455 @@ export function HomePage({
                 transactionType: 'todos',
                 propertyType: 'todos',
                 neighborhood: '',
-                furnishedOnly: false,
+                maxPrice: 0,
+                query: '',
               });
               onNavigate('/imoveis');
             }}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--ink-primary)] hover:text-[var(--accent-color)] transition-colors whitespace-nowrap shrink-0"
+            className="btn-shimmer inline-flex items-center gap-2 px-6 py-3 rounded-md bg-[#004488] text-white text-sm font-bold hover:bg-[#002F5F] transition-colors shadow-xs cursor-pointer"
           >
-            Explorar catálogo completo
+            Ver todos os imóveis ({publishedProps.length})
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
-
-        {featuredProperties.length === 0 ? (
-          <div className="bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-[var(--radius-card)] p-12 text-center space-y-3">
-            <p className="font-display text-2xl font-semibold">
-              Nenhum imóvel publicado no momento
-            </p>
-            <p className="text-sm text-[var(--ink-muted)]">
-              Acesse o painel administrativo para cadastrar e publicar unidades em São Paulo.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredProperties.map((property) => (
-              <PropertyCard
-                key={property.id}
-                property={property}
-                onSelect={(slug) => onNavigate(`/imovel/${slug}`)}
-              />
-            ))}
-          </div>
-        )}
       </section>
 
-      {/* 3. Asymmetric Architectural Bento Showcase */}
-      <section className="reveal-section bg-[var(--surface-bg)] border-y border-[var(--border-color)] py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="max-w-2xl space-y-2">
-            <p className="text-xs uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-              Tipologias Trabalhadas · São Paulo
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] text-balance">
-              Explore o portfólio por perfil de imóvel e estilo de moradia
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:auto-rows-[220px]">
-            {/* Marquee Bento Tile (2x2) */}
-            <button
-              type="button"
-              onClick={() => {
-                onQuickSearch({ fullLeisureOnly: true });
-                onNavigate('/imoveis');
-              }}
-              className="group relative md:col-span-2 lg:row-span-2 min-h-[300px] rounded-2xl overflow-hidden text-left border border-[var(--border-color)]"
-            >
-              <SafeImage
-                src={EDITORIAL_TERRACE_IMAGE}
-                alt="Condomínios com lazer completo em São Paulo"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-              <div className="absolute bottom-6 left-6 right-6 text-white flex items-end justify-between gap-4">
-                <div className="space-y-1.5">
-                  <p className="text-xs uppercase tracking-widest text-white/80">
-                    Residencial · Venda e Locação
-                  </p>
-                  <h3 className="font-display text-3xl font-semibold">
-                    Condomínios com lazer completo
-                  </h3>
-                  <p className="text-xs text-white/85 max-w-md">
-                    Unidades em condomínios equipados com áreas sociais, piscina, academia e
-                    portaria 24h em São Paulo.
-                  </p>
-                </div>
-                <span className="w-10 h-10 rounded-full bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0 group-hover:bg-white group-hover:text-neutral-900 transition-colors">
-                  <ArrowUpRight className="w-4 h-4" />
-                </span>
-              </div>
-            </button>
-
-            {/* Tile 2: Apartamentos Mobiliados */}
-            <button
-              type="button"
-              onClick={() => {
-                onQuickSearch({ furnishedOnly: true });
-                onNavigate('/imoveis');
-              }}
-              className="group relative min-h-[200px] rounded-2xl overflow-hidden text-left border border-[var(--border-color)]"
-            >
-              <SafeImage
-                src="/src/assets/images/apt_furnished_modern_1795781790675.jpg"
-                alt="Apartamentos mobiliados em São Paulo"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 text-white flex items-end justify-between">
-                <div>
-                  <p className="text-[11px] text-white/80">Prontos para morar</p>
-                  <p className="font-display text-xl font-semibold">
-                    Apartamentos Mobiliados
-                  </p>
-                </div>
-                <ArrowUpRight className="w-4 h-4 shrink-0" />
-              </div>
-            </button>
-
-            {/* Tile 3: Imóveis Comerciais */}
-            <button
-              type="button"
-              onClick={() => {
-                onQuickSearch({ propertyType: 'comercial' });
-                onNavigate('/imoveis');
-              }}
-              className="group relative min-h-[200px] rounded-2xl overflow-hidden text-left border border-[var(--border-color)]"
-            >
-              <SafeImage
-                src="/src/assets/images/commercial_retail_sp_1795781791892.jpg"
-                alt="Lojas e imóveis comerciais em São Paulo"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 text-white flex items-end justify-between">
-                <div>
-                  <p className="text-[11px] text-white/80">Varejo e corporativo</p>
-                  <p className="font-display text-xl font-semibold">
-                    Lojas e Comerciais
-                  </p>
-                </div>
-                <ArrowUpRight className="w-4 h-4 shrink-0" />
-              </div>
-            </button>
-
-            {/* Tile 4: Opções com e sem vaga */}
-            <button
-              type="button"
-              onClick={() => {
-                onQuickSearch({ parkingFilter: 'sem_vaga' });
-                onNavigate('/imoveis');
-              }}
-              className="group md:col-span-2 relative min-h-[200px] rounded-2xl overflow-hidden text-left border border-[var(--border-color)]"
-            >
-              <SafeImage
-                src="/src/assets/images/apt_ipiranga_living_1795781790107.jpg"
-                alt="Imóveis próximos ao metrô com ou sem vaga"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-              <div className="absolute bottom-4 left-5 right-5 text-white flex items-end justify-between">
-                <div>
-                  <p className="text-[11px] text-white/80">
-                    Mobilidade junto ao Metrô e Terminal Sacomã
-                  </p>
-                  <p className="font-display text-2xl font-semibold">
-                    Unidades com e sem vaga de garagem
-                  </p>
-                </div>
-                <ArrowUpRight className="w-4 h-4 shrink-0" />
-              </div>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Regions Served in São Paulo */}
-      <section className="reveal-section py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-          <div className="lg:col-span-5 flex flex-col justify-between gap-6">
-            <div className="space-y-3">
-              <p className="text-xs uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-                Presença Regional · {tenant.city}
-              </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] text-balance">
-                Expertise nos bairros de maior liquidez da Zona Sul e eixo Ipiranga
+      {/* 4. IMÓVEIS NOVOS & LANÇAMENTOS (Faixa alternada estilo DFimóveis) */}
+      <section className="bg-[#EEF3F9] border-y border-[#DCE3EC] py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1A2B44]">
+                Imóveis Novos & Lançamentos
               </h2>
-              <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
-                Atuação focada em imóveis próximos a estações de metrô, terminais de
-                transporte e corredores comerciais consolidados em São Paulo.
+              <p className="text-sm text-[#52657E] mt-0.5">
+                Empreendimentos diretos com tabela de construtora — Credenciada Quadraimob
               </p>
             </div>
-
-            <div className="relative aspect-[16/10] lg:flex-1 rounded-[var(--radius-card)] overflow-hidden border border-[var(--border-color)]">
-              <SafeImage
-                src={REGION_AVENUE_IMAGE}
-                alt="Bairros atendidos em São Paulo — Ipiranga e Vila Liviero"
-                className="w-full h-full object-cover"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('/empreendimentos')}
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#004488] hover:text-[#F58220] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Ver todos os lançamentos
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
 
-          <div className="lg:col-span-7 divide-y divide-[var(--border-color)] border-t border-b border-[var(--border-color)]">
-            {tenant.regions.map((reg, index) => {
-              const matchingLp = landingPages.find(
-                (lp) =>
-                  lp.published &&
-                  lp.targetRegion.toLowerCase() === reg.toLowerCase()
-              );
-              return (
-                <div
-                  key={reg}
-                  className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {publishedDevs.slice(0, 4).map((dev) => (
+              <article
+                key={dev.id}
+                onClick={() => onNavigate('/empreendimentos')}
+                className="group cursor-pointer bg-white border border-[#DCE3EC] rounded-lg overflow-hidden flex flex-col shadow-[0_1px_4px_rgba(0,47,95,0.06)] hover:border-[#004488]/50 hover:shadow-md transition-all"
+              >
+                <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+                  <SafeImage
+                    src={dev.coverImage}
+                    alt={dev.name}
+                    fallbackLabel={dev.name}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute top-2.5 left-2.5 bg-[#F58220] text-white text-[11px] font-bold px-2.5 py-1 rounded">
+                    {STAGE_LABELS[dev.stage] || 'Em destaque'}
+                  </div>
+                </div>
+
+                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono-tabular text-xs text-[var(--ink-muted)]">
-                        0{index + 1}.
-                      </span>
-                      <h3 className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
-                        {reg}
-                      </h3>
-                    </div>
-                    <p className="text-sm text-[var(--ink-muted)] max-w-xl">
-                      {regionDescriptions[reg] ||
-                        `Oportunidades selecionadas de venda e locação na região de ${reg}, São Paulo.`}
+                    <p className="flex items-center gap-1 text-[11px] font-semibold text-[#52657E]">
+                      <MapPin className="w-3 h-3 text-[#004488] shrink-0" />
+                      {dev.neighborhood} · {dev.city}
+                    </p>
+                    <h3 className="font-display text-base font-bold text-[#1A2B44] group-hover:text-[#004488] transition-colors">
+                      {dev.name}
+                    </h3>
+                    <p className="text-xs text-[#52657E] line-clamp-2 leading-relaxed">
+                      {dev.summary}
                     </p>
                   </div>
+
                   <button
                     type="button"
-                    onClick={() => {
-                      if (matchingLp) {
-                        onNavigate(`/lp/${matchingLp.slug}`);
-                      } else {
-                        onQuickSearch({ neighborhood: reg });
-                        onNavigate('/imoveis');
-                      }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate('/empreendimentos');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-primary)] hover:text-[var(--accent-color)] whitespace-nowrap shrink-0"
+                    className="w-full h-9 rounded-md border border-[#004488] text-[#004488] group-hover:bg-[#004488] group-hover:text-white text-xs font-bold transition-colors cursor-pointer"
                   >
-                    <MapPin className="w-3.5 h-3.5" />
-                    Ver imóveis na região
+                    Ver empreendimento
                   </button>
                 </div>
-              );
-            })}
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 5. Interactive Budget & Planning Simulator + Differentials */}
-      <section className="reveal-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 space-y-6">
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-              A D S Imóveis · CRECI {tenant.creci}
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] text-balance">
-              Intermediação conduzida com rigor técnico e transparência
-            </h2>
+      {/* 5. PRINCIPAIS REGIÕES DO DF (Grade DFimóveis + alternância para Mapa Interativo) */}
+      <section id="regioes" className="bg-white border-b border-[#DCE3EC] py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1A2B44]">
+                Busque por Região no Distrito Federal
+              </h2>
+              <p className="text-sm text-[#52657E] mt-0.5">
+                Principais bairros e regiões administrativas atendidas pela Imóvel Ici
+              </p>
+            </div>
+
+            <div className="flex items-center p-1 bg-[#F4F6F9] border border-[#DCE3EC] rounded-lg w-fit">
+              <button
+                type="button"
+                onClick={() => setRegionView('lista')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold transition-colors cursor-pointer ${
+                  regionView === 'lista'
+                    ? 'bg-[#004488] text-white'
+                    : 'text-[#52657E] hover:text-[#004488]'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                Lista de Regiões
+              </button>
+              <button
+                type="button"
+                onClick={() => setRegionView('mapa')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold transition-colors cursor-pointer ${
+                  regionView === 'mapa'
+                    ? 'bg-[#004488] text-white'
+                    : 'text-[#52657E] hover:text-[#004488]'
+                }`}
+              >
+                <MapIcon className="w-3.5 h-3.5" />
+                Mapa Interativo
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              {
-                num: '01.',
-                title: 'Vendas e Locações em São Paulo',
-                body: 'Atendimento dedicado tanto para aquisição patrimonial quanto para locação residencial ou comercial ágil e segura.',
-              },
-              {
-                num: '02.',
-                title: 'Portfólio Versátil e Real',
-                body: 'Apartamentos padrão, unidades mobiliadas prontas para morar, lazer completo, opções com ou sem vaga e lojas comerciais.',
-              },
-              {
-                num: '03.',
-                title: 'Segurança Documental (CRECI 226079-F)',
-                body: 'Conferência completa de matrícula, certidões, condomínio e IPTU antes da assinatura de qualquer proposta.',
-              },
-              {
-                num: '04.',
-                title: 'Visita Virtual em 3 Modalidades',
-                body: 'Explore panorâmica 360°, história guiada e hotspots interativos antes da visita presencial.',
-              },
-            ].map((item) => (
-              <SpotlightCard
-                key={item.num}
-                className="bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-[var(--radius-card)] p-5 space-y-2"
-              >
-                <p className="font-mono-tabular text-xs text-[var(--accent-color)] font-medium">
-                  {item.num}
-                </p>
-                <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-                  {item.body}
-                </p>
-              </SpotlightCard>
-            ))}
-          </div>
+          {regionView === 'lista' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {tenant.regions.map((reg) => {
+                const count = publishedProps.filter(
+                  (p) => p.neighborhood.toLowerCase() === reg.toLowerCase()
+                ).length;
+                const prices = publishedProps
+                  .filter((p) => p.neighborhood.toLowerCase() === reg.toLowerCase())
+                  .map((p) => p.salePrice || p.rentPrice)
+                  .filter((n) => n > 0);
+                const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
+
+                return (
+                  <button
+                    key={reg}
+                    type="button"
+                    onClick={() => handleRegionExplore(reg)}
+                    className="group bg-[#F8FAFC] hover:bg-white border border-[#DCE3EC] hover:border-[#004488] rounded-lg p-4 text-left flex items-center justify-between gap-3 transition-all hover:shadow-sm cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-display text-base font-bold text-[#1A2B44] group-hover:text-[#004488] truncate">
+                        {reg}
+                      </p>
+                      <p className="text-xs text-[#52657E] tabular-nums mt-0.5">
+                        {count > 0
+                          ? `${count} ${count === 1 ? 'imóvel' : 'imóveis'}${minPrice > 0 ? ` · a partir de ${formatBRL(minPrice)}` : ''}`
+                          : 'Consulte oportunidades'}
+                      </p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-[#004488] group-hover:text-[#F58220] group-hover:translate-x-0.5 transition-all shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <DfRegionMap
+              properties={publishedProps}
+              onExploreRegion={handleRegionExplore}
+            />
+          )}
         </div>
+      </section>
 
-        {/* Interactive Financial & Monthly Cost Planner */}
-        <div className="lg:col-span-5 bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-[var(--radius-card)] p-6 space-y-5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-[var(--accent-color)]" />
-              <h3 className="font-display text-2xl font-semibold">
-                Planejador Financeiro
-              </h3>
+      {/* 6. SIMULADOR DE FINANCIAMENTO / 72x + CREDIBILIDADE IMÓVEL ICI */}
+      <section
+        id="simulador"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+      >
+        {/* Left: Simulador DF */}
+        <div className="lg:col-span-5 bg-white border border-[#DCE3EC] rounded-lg p-6 space-y-5 shadow-[0_1px_4px_rgba(0,47,95,0.06)] flex flex-col justify-between">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[#E6ECF3] pb-3">
+              <div className="flex items-center gap-2">
+                <Calculator className="w-5 h-5 text-[#F58220]" />
+                <h2 className="font-display text-lg font-extrabold text-[#1A2B44]">
+                  Simulador de Financiamento
+                </h2>
+              </div>
+              <div className="flex p-0.5 bg-[#F4F6F9] border border-[#DCE3EC] rounded-md text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSimMode('financiamento')}
+                  className={`px-2.5 py-1 rounded font-bold transition-colors cursor-pointer ${
+                    simMode === 'financiamento'
+                      ? 'bg-[#004488] text-white'
+                      : 'text-[#52657E]'
+                  }`}
+                >
+                  Banco
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSimMode('direto72')}
+                  className={`px-2.5 py-1 rounded font-bold transition-colors cursor-pointer ${
+                    simMode === 'direto72'
+                      ? 'bg-[#004488] text-white'
+                      : 'text-[#52657E]'
+                  }`}
+                >
+                  Direto 72x
+                </button>
+              </div>
             </div>
-            <div className="flex p-1 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg text-xs">
-              <button
-                type="button"
-                onClick={() => setSimMode('compra')}
-                className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                  simMode === 'compra'
-                    ? 'bg-[var(--surface-bg)] text-[var(--ink-primary)] shadow-sm'
-                    : 'text-[var(--ink-muted)]'
-                }`}
-              >
-                Compra
-              </button>
-              <button
-                type="button"
-                onClick={() => setSimMode('locacao')}
-                className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                  simMode === 'locacao'
-                    ? 'bg-[var(--surface-bg)] text-[var(--ink-primary)] shadow-sm'
-                    : 'text-[var(--ink-muted)]'
-                }`}
-              >
-                Locação
-              </button>
-            </div>
-          </div>
 
-          {simMode === 'compra' ? (
             <div className="space-y-4 text-xs">
-              <label className="block space-y-1">
+              <label className="block space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-[var(--ink-muted)]">Valor do imóvel</span>
-                  <span className="font-mono-tabular font-semibold">
+                  <span className="text-[#52657E] font-semibold">Valor do imóvel</span>
+                  <span className="font-mono-tabular font-bold text-[#1A2B44]">
                     {formatBRL(simValue)}
                   </span>
                 </div>
                 <input
                   type="range"
-                  min={250000}
-                  max={2500000}
-                  step={10000}
+                  min={220000}
+                  max={3000000}
+                  step={15000}
                   value={simValue}
                   onChange={(e) => setSimValue(Number(e.target.value))}
-                  className="w-full accent-[var(--accent-color)]"
+                  className="w-full accent-[#004488]"
                 />
               </label>
 
-              <label className="block space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-[var(--ink-muted)]">Entrada ({simDownPct}%)</span>
-                  <span className="font-mono-tabular font-semibold">
-                    {formatBRL((simValue * simDownPct) / 100)}
-                  </span>
+              {simMode === 'financiamento' ? (
+                <>
+                  <label className="block space-y-1.5">
+                    <div className="flex justify-between">
+                      <span className="text-[#52657E] font-semibold">
+                        Entrada ({simDownPct}%)
+                      </span>
+                      <span className="font-mono-tabular font-bold text-[#1A2B44]">
+                        {formatBRL((simValue * simDownPct) / 100)}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={10}
+                      max={60}
+                      step={5}
+                      value={simDownPct}
+                      onChange={(e) => setSimDownPct(Number(e.target.value))}
+                      className="w-full accent-[#004488]"
+                    />
+                  </label>
+
+                  <label className="block space-y-1.5">
+                    <div className="flex justify-between">
+                      <span className="text-[#52657E] font-semibold">Prazo</span>
+                      <span className="font-mono-tabular font-bold text-[#1A2B44]">
+                        {simYears} anos
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={5}
+                      max={35}
+                      step={5}
+                      value={simYears}
+                      onChange={(e) => setSimYears(Number(e.target.value))}
+                      className="w-full accent-[#004488]"
+                    />
+                  </label>
+
+                  <div className="pt-3 border-t border-[#E6ECF3] flex items-baseline justify-between">
+                    <span className="text-[#52657E] font-semibold">Parcela estimada</span>
+                    <span className="font-mono-tabular text-2xl font-extrabold text-[#004488]">
+                      {formatBRL(Math.round(estimatedInstallment))}
+                      <span className="text-xs font-medium text-[#52657E]">/mês</span>
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="bg-[#F4F6F9] border border-[#DCE3EC] rounded-lg p-3.5 space-y-2 tabular-nums">
+                  <div className="flex justify-between">
+                    <span className="text-[#52657E]">Sinal (24% em 2x)</span>
+                    <span className="font-bold text-[#1A2B44]">
+                      {formatBRL(Math.round(sinalTotal))}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#52657E]">72x mensais estimadas</span>
+                    <span className="font-extrabold text-[#004488]">
+                      {formatBRL(Math.round(parcelaMensal72))}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#52657E]">12x semestrais</span>
+                    <span className="font-bold text-[#1A2B44]">
+                      {formatBRL(Math.round(parcelaSemestral12))}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#52657E] pt-1">
+                    Simulação inspirada nos planos diretos Venice Park / Demartini. Valores
+                    sujeitos à tabela vigente.
+                  </p>
                 </div>
-                <input
-                  type="range"
-                  min={10}
-                  max={70}
-                  step={5}
-                  value={simDownPct}
-                  onChange={(e) => setSimDownPct(Number(e.target.value))}
-                  className="w-full accent-[var(--accent-color)]"
-                />
-              </label>
-
-              <label className="block space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-[var(--ink-muted)]">Prazo</span>
-                  <span className="font-mono-tabular font-semibold">{simYears} anos</span>
-                </div>
-                <input
-                  type="range"
-                  min={5}
-                  max={35}
-                  step={5}
-                  value={simYears}
-                  onChange={(e) => setSimYears(Number(e.target.value))}
-                  className="w-full accent-[var(--accent-color)]"
-                />
-              </label>
-
-              <div className="pt-4 border-t border-[var(--border-color)] flex items-baseline justify-between">
-                <span className="text-[var(--ink-muted)]">Parcela estimada (referência)</span>
-                <span className="font-mono-tabular text-2xl font-semibold text-[var(--ink-primary)]">
-                  {formatBRL(Math.round(estimatedInstallment))}
-                  <span className="text-xs font-normal text-[var(--ink-muted)]">/mês</span>
-                </span>
-              </div>
+              )}
             </div>
-          ) : (
-            <div className="space-y-4 text-xs">
-              <label className="block space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-[var(--ink-muted)]">Aluguel mensal</span>
-                  <span className="font-mono-tabular font-semibold">{formatBRL(simRent)}</span>
-                </div>
-                <input
-                  type="range"
-                  min={1500}
-                  max={12000}
-                  step={100}
-                  value={simRent}
-                  onChange={(e) => setSimRent(Number(e.target.value))}
-                  className="w-full accent-[var(--accent-color)]"
-                />
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1">
-                  <span className="text-[var(--ink-muted)] block">Condomínio (R$)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    value={simCondo}
-                    onChange={(e) => setSimCondo(Number(e.target.value) || 0)}
-                    className="w-full h-9 px-2.5 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg tabular-nums"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[var(--ink-muted)] block">IPTU mensal (R$)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    value={simIptu}
-                    onChange={(e) => setSimIptu(Number(e.target.value) || 0)}
-                    className="w-full h-9 px-2.5 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg tabular-nums"
-                  />
-                </label>
-              </div>
-
-              <div className="pt-4 border-t border-[var(--border-color)] flex items-baseline justify-between">
-                <span className="text-[var(--ink-muted)]">Pacote mensal estimado</span>
-                <span className="font-mono-tabular text-2xl font-semibold text-[var(--ink-primary)]">
-                  {formatBRL(totalMonthlyRental)}
-                  <span className="text-xs font-normal text-[var(--ink-muted)]">/mês</span>
-                </span>
-              </div>
-            </div>
-          )}
+          </div>
 
           <button
             type="button"
             onClick={() => {
               onQuickSearch({
-                transactionType: simMode === 'compra' ? 'venda' : 'aluguel',
-                maxPrice: simMode === 'compra' ? simValue : simRent + 500,
+                transactionType: 'venda',
+                maxPrice: simValue + 100000,
               });
               onNavigate('/imoveis');
             }}
-            className="w-full py-2.5 text-xs font-medium rounded-lg border border-[var(--border-color)] hover:border-[var(--accent-color)] transition-colors"
+            className="btn-shimmer w-full h-10 text-xs font-bold rounded-md bg-[#F58220] text-white hover:bg-[#DE6F10] transition-colors cursor-pointer"
           >
-            Ver imóveis compatíveis com este orçamento
+            Buscar imóveis até {formatBRL(simValue + 100000)}
           </button>
+        </div>
+
+        {/* Right: Credenciada Quadraimob & Official Info */}
+        <div className="lg:col-span-7 bg-white border border-[#DCE3EC] rounded-lg p-6 shadow-[0_1px_4px_rgba(0,47,95,0.06)] flex flex-col justify-between gap-6">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3.5 border-b border-[#E6ECF3] pb-4">
+              <BrandLogo
+                src={tenant.logoUrl}
+                alt={tenant.companyName}
+                className="h-14 w-14 rounded-lg border border-[#DCE3EC]"
+              />
+              <div>
+                <h2 className="font-display text-2xl font-extrabold text-[#1A2B44]">
+                  <span className="text-[#004488]">Imóvel</span>
+                  <span className="text-[#F58220]">Ici</span> — Imóvel Aqui
+                </h2>
+                <p className="text-xs font-bold text-[#52657E]">
+                  {tenant.slogan} · {tenant.creci} · Brasília - DF
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[
+                {
+                  title: 'Credenciada Quadraimob',
+                  body: 'Acesso direto a tabelas de construtoras e unidades exclusivas em Brasília.',
+                },
+                {
+                  title: 'Do MCMV ao Alto Padrão',
+                  body: 'De 1 quarto em frente ao metrô em Samambaia a coberturas no Setor Noroeste.',
+                },
+                {
+                  title: 'Planos Facilitados em até 72x',
+                  body: 'Condições diretas com sinal + mensais + semestrais em empreendimentos selecionados.',
+                },
+                {
+                  title: 'Atendimento Direto @imovel_ici',
+                  body: 'Suporte rápido via WhatsApp (61) 98448-1401 e vídeos completos no YouTube.',
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="bg-[#F8FAFC] border border-[#E6ECF3] rounded-md p-3.5 space-y-1"
+                >
+                  <p className="flex items-center gap-1.5 text-sm font-bold text-[#004488]">
+                    <CheckCircle2 className="w-4 h-4 text-[#F58220] shrink-0" />
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-[#52657E] leading-relaxed">{item.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 h-10 rounded-md bg-[#25D366] text-white text-xs font-bold hover:opacity-95 transition-opacity"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                WhatsApp
+              </a>
+            )}
+            <a
+              href="tel:+5561984481401"
+              className="inline-flex items-center justify-center gap-1.5 h-10 rounded-md border border-[#DCE3EC] bg-white text-[#1A2B44] text-xs font-bold hover:border-[#004488] transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5 text-[#004488]" />
+              Ligar Agora
+            </a>
+            <a
+              href={tenant.instagramUrl || 'https://www.instagram.com/imovel_ici/'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 h-10 rounded-md border border-[#DCE3EC] bg-white text-[#1A2B44] text-xs font-bold hover:border-[#004488] transition-colors"
+            >
+              <Instagram className="w-3.5 h-3.5 text-pink-600" />
+              Instagram
+            </a>
+            <a
+              href={
+                tenant.youtubeUrl ||
+                'https://www.youtube.com/@imovel_ici?si=0WYL4kD47slpgGZQ'
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 h-10 rounded-md border border-[#DCE3EC] bg-white text-[#1A2B44] text-xs font-bold hover:border-[#004488] transition-colors"
+            >
+              <Youtube className="w-3.5 h-3.5 text-red-600" />
+              YouTube
+            </a>
+          </div>
         </div>
       </section>
 
-      {/* 6. Contact & Conversion Section */}
-      <section
-        id="contato"
-        className="reveal-section bg-[var(--surface-bg)] border-t border-[var(--border-color)] py-20"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          <div className="lg:col-span-5 space-y-5">
-            <BrandLogo
-              src={tenant.logoUrl}
-              alt={tenant.companyName}
-              className="h-44 sm:h-52 w-auto"
-            />
-            <p className="text-xs uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-              Atendimento Direto
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] text-balance">
-              Converse com a {tenant.companyName}
+      {/* 7. CONTATO DIRETO / LEAD FORM */}
+      <section id="contato" className="bg-white border-t border-[#DCE3EC] py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="lg:col-span-5 space-y-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1A2B44] text-balance">
+              Fale direto com a Imóvel Ici e receba as melhores opções
             </h2>
-            <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
-              Quer comprar, alugar ou anunciar seu imóvel no Ipiranga, Vila Liviero,
-              Jardim São Savério ou região? Envie sua solicitação e receba atendimento
-              consultivo.
+            <p className="text-sm text-[#52657E] leading-relaxed">
+              Quer agendar visita, receber fotos, plantas ou consultar a tabela atualizada
+              de imóveis no Noroeste, Guará II, Park Sul, Águas Claras, Sobradinho,
+              Samambaia, Ceilândia ou Taguatinga? Envie sua mensagem.
             </p>
-            <div className="pt-4 border-t border-[var(--border-color)] space-y-2 text-xs text-[var(--ink-muted)]">
-              <p>Registro Profissional: CRECI {tenant.creci}</p>
-              <p>Atuação: Vendas e Locações em {tenant.city}</p>
-              {tenant.address && <p>Endereço: {tenant.address}</p>}
-              {tenant.phone && <p>Telefone: {tenant.phone}</p>}
-              {tenant.email && <p>E-mail: {tenant.email}</p>}
+            <div className="pt-2 space-y-2 text-sm font-semibold text-[#1A2B44]">
+              <p className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-[#F58220]" />
+                {tenant.phone || '(61) 98448-1401'}
+              </p>
+              <p className="flex items-center gap-2">
+                <Instagram className="w-4 h-4 text-[#004488]" />
+                @imovel_ici
+              </p>
             </div>
           </div>
 
           <div className="lg:col-span-7">
-            <LeadForm tenant={tenant} sourcePage="/" />
+            <LeadForm
+              tenant={tenant}
+              sourcePage="/"
+              heading="Receber opções no seu WhatsApp"
+              subheading="Retorno rápido e direto da equipe Imóvel Ici (@imovel_ici · Credenciada Quadraimob)."
+            />
           </div>
         </div>
       </section>

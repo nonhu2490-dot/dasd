@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { Youtube } from 'lucide-react';
 import type { TenantConfig } from '../types/realEstate';
 import { buildWhatsAppLink } from '../lib/formatters';
 
@@ -13,38 +14,55 @@ export function SocialFloatingDock({
 }: SocialFloatingDockProps) {
   const whatsappUrl = buildWhatsAppLink(
     tenant.whatsapp,
-    `Olá! Vim pelo site da ${tenant.companyName} e gostaria de atendimento.`
+    `Olá! Vim pelo site da ${tenant.companyName} (@imovel_ici) e gostaria de atendimento.`
   );
-  const instagramUrl =
-    tenant.instagramUrl || 'https://www.instagram.com/ads.imoveiseintermediacaodeneg/';
+  const instagramUrl = tenant.instagramUrl || 'https://www.instagram.com/imovel_ici/';
+  const youtubeUrl =
+    tenant.youtubeUrl || 'https://www.youtube.com/@imovel_ici?si=0WYL4kD47slpgGZQ';
 
   return (
     <aside
       aria-label="Canais oficiais nas redes sociais"
       className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end gap-2.5"
     >
+      {/* YouTube Channel */}
+      <motion.a
+        href={youtubeUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="YouTube oficial @imovel_ici"
+        whileHover={{ scale: 1.08, y: -2 }}
+        whileTap={{ scale: 0.95 }}
+        transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+        className="group relative w-11 h-11 rounded-full bg-[#FF0000] text-white shadow-lg flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
+      >
+        <span className="hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute right-14 px-2.5 py-1 rounded-md bg-[#0F1F38] text-white text-xs font-medium whitespace-nowrap shadow-md">
+          YouTube @imovel_ici
+        </span>
+        <Youtube className="w-5 h-5" />
+      </motion.a>
+
       {/* Official Instagram Button */}
       <motion.a
         href={instagramUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Instagram oficial da A D S Imóveis"
-        whileHover={{ scale: 1.07, y: -2 }}
+        aria-label="Instagram oficial @imovel_ici"
+        whileHover={{ scale: 1.08, y: -2 }}
         whileTap={{ scale: 0.95 }}
         transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-        className="group relative w-12 h-12 rounded-full shadow-lg flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500"
+        className="group relative w-11 h-11 rounded-full shadow-lg flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500"
         style={{
           background:
             'radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)',
         }}
       >
-        <span className="hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute right-14 px-2.5 py-1 rounded-md bg-neutral-900 text-white text-xs font-medium whitespace-nowrap shadow-md">
-          Instagram Oficial
+        <span className="hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute right-14 px-2.5 py-1 rounded-md bg-[#0F1F38] text-white text-xs font-medium whitespace-nowrap shadow-md">
+          Instagram @imovel_ici
         </span>
-        {/* Official Instagram Glyph SVG */}
         <svg
           viewBox="0 0 24 24"
-          className="w-6 h-6 text-white fill-none stroke-current"
+          className="w-5 h-5 text-white fill-none stroke-current"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -62,14 +80,14 @@ export function SocialFloatingDock({
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="WhatsApp oficial da A D S Imóveis"
-          whileHover={{ scale: 1.07, y: -2 }}
+          aria-label="WhatsApp oficial (61) 98448-1401"
+          whileHover={{ scale: 1.08, y: -2 }}
           whileTap={{ scale: 0.95 }}
           transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          className="group relative w-12 h-12 rounded-full bg-[#25D366] text-white shadow-lg flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+          className="group relative w-12 h-12 rounded-full bg-[#25D366] text-white shadow-xl flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
         >
-          <span className="hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute right-14 px-2.5 py-1 rounded-md bg-neutral-900 text-white text-xs font-medium whitespace-nowrap shadow-md">
-            WhatsApp Oficial
+          <span className="hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute right-14 px-2.5 py-1 rounded-md bg-[#0F1F38] text-white text-xs font-medium whitespace-nowrap shadow-md">
+            WhatsApp (61) 98448-1401
           </span>
           <WhatsAppOfficialGlyph />
         </motion.a>
@@ -78,14 +96,10 @@ export function SocialFloatingDock({
           type="button"
           onClick={onFallbackContact}
           aria-label="WhatsApp e Atendimento Oficial"
-          whileHover={{ scale: 1.07, y: -2 }}
+          whileHover={{ scale: 1.08, y: -2 }}
           whileTap={{ scale: 0.95 }}
-          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          className="group relative w-12 h-12 rounded-full bg-[#25D366] text-white shadow-lg flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+          className="group relative w-12 h-12 rounded-full bg-[#25D366] text-white shadow-xl flex items-center justify-center"
         >
-          <span className="hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute right-14 px-2.5 py-1 rounded-md bg-neutral-900 text-white text-xs font-medium whitespace-nowrap shadow-md">
-            Atendimento WhatsApp
-          </span>
           <WhatsAppOfficialGlyph />
         </motion.button>
       )}

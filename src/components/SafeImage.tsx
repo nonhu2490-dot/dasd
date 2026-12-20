@@ -7,6 +7,7 @@ interface SafeImageProps {
   className?: string;
   fallbackLabel?: string;
   loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 export function SafeImage({
@@ -15,17 +16,18 @@ export function SafeImage({
   className = '',
   fallbackLabel,
   loading = 'lazy',
+  fetchPriority = 'auto',
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-neutral-200 via-neutral-100 to-stone-200 text-neutral-600 p-6 text-center ${className}`}
+        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-200 via-slate-100 to-blue-50 text-slate-600 p-6 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
-        <Building2 className="w-7 h-7 opacity-60" />
+        <Building2 className="w-7 h-7 opacity-60 text-[#004488]" />
         <span className="text-xs font-medium max-w-[220px] truncate">
           {fallbackLabel || alt}
         </span>
@@ -38,6 +40,8 @@ export function SafeImage({
       src={src}
       alt={alt}
       loading={loading}
+      decoding={loading === 'eager' ? 'sync' : 'async'}
+      fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

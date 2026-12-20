@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
+import firebaseConfig from '../firebase-applet-config.json';
 import { DEFAULT_TENANT_CONFIG, DEFAULT_TENANT_ID } from '../src/data/defaults';
 import { getStore, saveStore } from './store';
 import {
@@ -103,6 +104,72 @@ export async function handleCoreApiRequest(
       },
     });
     return true;
+  }
+
+  // Exchange a verified Firebase Auth ID token for a signed API session token
+  if (method === 'POST' && pathname === '/api/admin/firebase-session') {
+    const body = await readJsonBody(req);
+    const idToken = typeof body.idToken === 'string' ? body.idToken.trim() : '';
+    if (!idToken) {
+      sendJson(res, 400, { error: 'Token de autenticação Firebase ausente.' });
+      return true;
+    }
+    try {
+      const lookupRes = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        }
+      );
+      if (!lookupRes.ok) {
+        sendJson(res, 401, { error: 'Token Firebase inválido ou expirado.' });
+        return true;
+      }
+      const lookupData = (await lookupRes.json()) as {
+        users?: { email?: string; disabled?: boolean }[];
+      };
+      const fbUser = lookupData.users?.[0];
+      const fbEmail = (fbUser?.email || '').trim().toLowerCase();
+      if (!fbEmail || fbUser?.disabled) {
+        sendJson(res, 401, { error: 'Conta Firebase inválida ou desativada.' });
+        return true;
+      }
+      const allowedAdmins = new Set(
+        [
+          'admin@x.com',
+          'nonhu2490@gmail.com',
+          (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
+        ].filter(Boolean)
+      );
+      if (!allowedAdmins.has(fbEmail)) {
+        sendJson(res, 403, {
+          error: `O e-mail ${fbEmail} não está autorizado como administrador deste painel.`,
+        });
+        return true;
+      }
+      const token = signSessionToken({
+        email: fbEmail,
+        role: 'admin',
+        tenantId: DEFAULT_TENANT_ID,
+        exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
+      });
+      sendJson(res, 200, {
+        token,
+        user: {
+          email: fbEmail,
+          role: 'admin',
+          tenantId: DEFAULT_TENANT_ID,
+        },
+      });
+      return true;
+    } catch {
+      sendJson(res, 502, {
+        error: 'Não foi possível validar o token no Firebase neste momento.',
+      });
+      return true;
+    }
   }
 
   if (method === 'GET' && pathname === '/api/admin/session') {
@@ -344,8 +411,8 @@ export async function handleCoreApiRequest(
       description: (body.description || '').slice(0, 6000),
       transactionType: body.transactionType || 'venda',
       propertyType: body.propertyType || 'apartamento',
-      neighborhood: (body.neighborhood || 'Ipiranga').slice(0, 100),
-      city: (body.city || 'São Paulo').slice(0, 80),
+      neighborhood: (body.neighborhood || 'Noroeste').slice(0, 100),
+      city: (body.city || 'Brasília - DF').slice(0, 80),
       regionHighlight: (body.regionHighlight || '').slice(0, 160),
       salePrice: Number(body.salePrice) || 0,
       rentPrice: Number(body.rentPrice) || 0,
@@ -425,8 +492,8 @@ export async function handleCoreApiRequest(
       tenantId,
       slug: (body.slug || id).replace(/[^a-zA-Z0-9_-]/g, '-'),
       name: body.name.trim().slice(0, 160),
-      neighborhood: (body.neighborhood || 'Ipiranga').slice(0, 100),
-      city: (body.city || 'São Paulo').slice(0, 80),
+      neighborhood: (body.neighborhood || 'Noroeste').slice(0, 100),
+      city: (body.city || 'Brasília - DF').slice(0, 80),
       stage: body.stage || 'pronto',
       summary: (body.summary || '').slice(0, 2000),
       coverImage: sanitizeUrl(body.coverImage),
@@ -489,7 +556,7 @@ export async function handleCoreApiRequest(
       subheadline: (body.subheadline || '').slice(0, 400),
       heroImage: sanitizeUrl(body.heroImage),
       ctaLabel: (body.ctaLabel || 'Falar com a Corretora').slice(0, 80),
-      targetRegion: (body.targetRegion || 'São Paulo').slice(0, 100),
+      targetRegion: (body.targetRegion || 'Brasília - DF').slice(0, 100),
       propertyFilterType: (body.propertyFilterType || '').slice(0, 60),
       bodyText: (body.bodyText || '').slice(0, 5000),
       published: body.published !== false,

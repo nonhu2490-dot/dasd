@@ -38,6 +38,9 @@ export interface TenantConfig {
   email: string;
   address: string;
   instagramUrl: string;
+  youtubeUrl?: string;
+  facebookUrl?: string;
+  partnerLabel?: string;
   domain: string;
   heroHeadline: string;
   heroSubheadline: string;

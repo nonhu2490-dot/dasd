@@ -107,7 +107,7 @@ export function CatalogPage({
                 type="text"
                 value={filters.query}
                 onChange={(e) => onChangeFilters({ ...filters, query: e.target.value })}
-                placeholder="Ex.: Alto do Ipiranga, varanda, loja, mobiliado..."
+                placeholder="Ex.: Noroeste, Venice Park, Guará II, Samambaia, MCMV..."
                 className="w-full h-10 pl-9 pr-3 text-sm bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[var(--accent-color)]"
               />
             </div>
@@ -320,7 +320,7 @@ export function CatalogPage({
           </h2>
           <p className="text-sm text-[var(--ink-muted)]">
             Ajuste os critérios de busca ou remova os filtros ativos para visualizar outras
-            oportunidades em São Paulo.
+            oportunidades em Brasília e no Distrito Federal.
           </p>
           <button
             type="button"
@@ -336,6 +336,7 @@ export function CatalogPage({
             <PropertyCard
               key={property.id}
               property={property}
+              whatsapp={tenant.whatsapp}
               onSelect={onSelectProperty}
             />
           ))}

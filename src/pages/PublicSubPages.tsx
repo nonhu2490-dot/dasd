@@ -30,8 +30,8 @@ export function DevelopmentsPage({
         </p>
         <h1 className="font-display text-4xl font-semibold">Empreendimentos</h1>
         <p className="text-sm text-[var(--ink-muted)] max-w-2xl">
-          Seleção de empreendimentos residenciais e comerciais acompanhados pela corretora em
-          São Paulo.
+          Seleção de empreendimentos residenciais e lançamentos credenciados Quadraimob em
+          Brasília e no Distrito Federal.
         </p>
       </div>
 
@@ -130,7 +130,7 @@ export function AboutPage({
         <div className="lg:col-span-6 relative min-h-[340px] rounded-[var(--radius-card)] overflow-hidden border border-[var(--border-color)]">
           <SafeImage
             src={REGION_AVENUE_IMAGE}
-            alt="Regiões atendidas em São Paulo"
+            alt="Regiões atendidas em Brasília - DF"
             className="w-full h-full object-cover"
           />
         </div>
@@ -138,19 +138,19 @@ export function AboutPage({
 
       <div className="bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-[var(--radius-card)] p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
         <div>
-          <p className="text-xs text-[var(--ink-muted)]">Registro Profissional</p>
+          <p className="text-xs text-[var(--ink-muted)]">Credenciamento</p>
           <p className="font-display text-2xl font-semibold mt-1">
-            CRECI {tenant.creci}
+            {tenant.creci}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[var(--ink-muted)]">Atuação Principal</p>
+          <p className="text-xs text-[var(--ink-muted)]">Contato Direto</p>
           <p className="font-display text-2xl font-semibold mt-1">
-            Vendas e Locações em {tenant.city}
+            {tenant.phone || '(61) 98448-1401'}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[var(--ink-muted)]">Regiões de Foco</p>
+          <p className="text-xs text-[var(--ink-muted)]">Regiões de Foco (DF)</p>
           <p className="text-sm font-medium mt-1 leading-relaxed">
             {tenant.regions.join(' · ')}
           </p>
@@ -239,7 +239,12 @@ export function DynamicLandingPage({
         {matchingProps.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {matchingProps.map((p) => (
-              <PropertyCard key={p.id} property={p} onSelect={onSelectProperty} />
+              <PropertyCard
+                key={p.id}
+                property={p}
+                whatsapp={tenant.whatsapp}
+                onSelect={onSelectProperty}
+              />
             ))}
           </div>
         )}

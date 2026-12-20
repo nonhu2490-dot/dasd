@@ -240,7 +240,7 @@ export async function handleAiApiRequest(
       const body = await readJsonBody(req);
       const imageUrl = typeof body.imageUrl === 'string' ? body.imageUrl : '';
       const propertyContext =
-        typeof body.context === 'string' ? body.context : 'Imóvel em São Paulo';
+        typeof body.context === 'string' ? body.context : 'Imóvel em Brasília - DF';
       const imagePart = await resolveImageAsInlinePart(imageUrl);
       if (!imagePart) {
         sendJson(res, 400, {
@@ -254,7 +254,7 @@ export async function handleAiApiRequest(
           parts: [
             imagePart,
             {
-              text: `Você é um diretor de fotografia arquitetônica e consultor da corretora A D S Imóveis (CRECI 226079-F, São Paulo). Analise esta foto do imóvel (${propertyContext}) e retorne diagnóstico técnico, recomendações de staging/enquadramento e parâmetros ideais de melhoria visual (brightness entre 0.95 e 1.18, contrast entre 1.0 e 1.22, saturate entre 0.95 e 1.2, warmth entre -10 e 15, sharpness entre 0 e 1).`,
+              text: `Você é um diretor de fotografia arquitetônica e consultor da Imóvel Ici (@imovel_ici, Credenciada Quadraimob, Brasília - DF). Analise esta foto do imóvel (${propertyContext}) e retorne diagnóstico técnico, recomendações de staging/enquadramento e parâmetros ideais de melhoria visual (brightness entre 0.95 e 1.18, contrast entre 1.0 e 1.22, saturate entre 0.95 e 1.2, warmth entre -10 e 15, sharpness entre 0 e 1).`,
             },
           ],
         },
@@ -311,9 +311,9 @@ export async function handleAiApiRequest(
       }
       const { ai, Type } = await getGenAIClient();
       const response = await generateContentResilient(ai, {
-        contents: `Crie um roteiro cinematográfico de apresentação imobiliária para a A D S Imóveis e Intermediações de Negócios (CRECI 226079-F, São Paulo).
+        contents: `Crie um roteiro cinematográfico de apresentação imobiliária para a Imóvel Ici — Imóvel Aqui (@imovel_ici, Credenciada Quadraimob, Brasília - DF).
 Imóvel: ${property.title}
-Bairro: ${property.neighborhood}, São Paulo (${property.regionHighlight || ''})
+Bairro: ${property.neighborhood}, Brasília - DF (${property.regionHighlight || ''})
 Tipo: ${property.propertyType} | Transação: ${property.transactionType}
 Área: ${property.areaSqm} m² | Quartos: ${property.bedrooms} | Vagas: ${property.parkingSpaces} | Mobiliado: ${property.furnished ? 'Sim' : 'Não'}
 Diferenciais: ${(property.features || []).join(', ')}
@@ -377,8 +377,8 @@ Gere um título de vídeo, gancho inicial, clima musical e de 3 a 4 cenas curtas
         if (part) imageParts.push(part);
       }
       imageParts.push({
-        text: `Crie os dados completos de Visita Virtual nas 3 modalidades (Panorâmico 360°, História Guiada e Explorador de Hotspots) para o imóvel "${property.title}" em ${property.neighborhood}, São Paulo, da A D S Imóveis (CRECI 226079-F).
-Posicione de 3 a 4 hotspots com coordenadas percentuais x (15 a 85) e y (20 a 80), roomLabel curto, título e descrição realística dos ambientes e localização em São Paulo.`,
+        text: `Crie os dados completos de Visita Virtual nas 3 modalidades (Panorâmico 360°, História Guiada e Explorador de Hotspots) para o imóvel "${property.title}" em ${property.neighborhood}, Brasília - DF, da Imóvel Ici (@imovel_ici).
+Posicione de 3 a 4 hotspots com coordenadas percentuais x (15 a 85) e y (20 a 80), roomLabel curto, título e descrição realística dos ambientes e localização em Brasília - DF.`,
       });
 
       const response = await generateContentResilient(ai, {
@@ -449,16 +449,16 @@ Posicione de 3 a 4 hotspots com coordenadas percentuais x (15 a 85) e y (20 a 80
       }
       const { ai, Type } = await getGenAIClient();
       const response = await generateContentResilient(ai, {
-        contents: `Escreva textos comerciais profissionais e sem clichês exagerados para a A D S Imóveis e Intermediações de Negócios (CRECI 226079-F), focada em oportunidades reais de venda e locação em São Paulo.
+        contents: `Escreva textos comerciais profissionais e sem clichês exagerados para a Imóvel Ici — Imóvel Aqui (@imovel_ici), credenciada Quadraimob, focada em oportunidades reais de venda e lançamentos em Brasília - DF.
 Dados do imóvel:
 Título: ${property.title}
 Tipo: ${property.propertyType} | Finalidade: ${property.transactionType}
-Bairro: ${property.neighborhood} | Referência: ${property.regionHighlight || 'São Paulo'}
+Região/Bairro: ${property.neighborhood} | Referência: ${property.regionHighlight || 'Brasília - DF'}
 Área: ${property.areaSqm} m² | Quartos: ${property.bedrooms} | Suítes: ${property.suites} | Banheiros: ${property.bathrooms} | Vagas: ${property.parkingSpaces}
 Mobiliado: ${property.furnished ? 'Sim' : 'Não'} | Lazer Completo: ${property.fullLeisure ? 'Sim' : 'Não'}
 Diferenciais: ${(property.features || []).join(', ')}
 
-Não invente telefones, nomes de corretores ou depoimentos. Retorne JSON com subtitle (1 frase), portalDescription (2 a 3 parágrafos refinados), instagramCaption (texto pronto para Instagram com hashtags de São Paulo e menção ao CRECI 226079-F) e seoKeywords.`,
+Não invente telefones além de (61) 98448-1401, não invente nomes de outros corretores ou depoimentos. Retorne JSON com subtitle (1 frase), portalDescription (2 a 3 parágrafos refinados), instagramCaption (texto pronto para Instagram com hashtags de Brasília/DF e menção a @imovel_ici / Credenciada Quadraimob) e seoKeywords.`,
         config: {
           responseMimeType: 'application/json',
           responseSchema: {
@@ -527,7 +527,7 @@ Fatos oficiais que você conhece:
       sendJson(res, 200, {
         reply:
           response.text?.trim() ||
-          `Olá! Aqui é a ${assistantName}, da ${tenant.companyName}. Posso te ajudar com vendas e locações em São Paulo — clique abaixo para falar conosco no Instagram ou WhatsApp.`,
+          `Olá! Aqui é a ${assistantName}, da ${tenant.companyName}. Posso te ajudar com imóveis em Brasília - DF — fale direto pelo WhatsApp (61) 98448-1401 ou Instagram @imovel_ici.`,
       });
       return true;
     } catch (err) {

@@ -47,7 +47,7 @@ export function VirtualTourViewer({ property }: VirtualTourViewerProps) {
             title: property.title,
             description:
               property.regionHighlight ||
-              `Imóvel localizado em ${property.neighborhood}, São Paulo.`,
+              `Imóvel localizado em ${property.neighborhood}, Brasília - DF.`,
             roomLabel: 'Visão Geral',
             imageIndex: 0,
           },

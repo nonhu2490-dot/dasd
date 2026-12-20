@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, MessageCircle, X } from 'lucide-react';
 import type { TenantConfig } from '../types/realEstate';
 import { buildWhatsAppLink } from '../lib/formatters';
 import { BrandLogo } from './BrandLogo';
@@ -14,28 +14,29 @@ export function SiteHeader({ tenant, currentPath, onNavigate }: SiteHeaderProps)
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
-    { label: 'Início', path: '/' },
-    { label: 'Imóveis', path: '/imoveis' },
-    { label: 'Empreendimentos', path: '/empreendimentos' },
+    { label: 'Comprar', path: '/imoveis' },
+    { label: 'Imóvel Novo', path: '/empreendimentos' },
+    { label: 'Regiões DF', path: '/#regioes' },
     { label: 'Sobre', path: '/sobre' },
     { label: 'Contato', path: '/#contato' },
   ];
 
   const whatsappUrl = buildWhatsAppLink(
     tenant.whatsapp,
-    `Olá, gostaria de informações sobre imóveis com a ${tenant.companyName}.`
+    `Olá! Vim pelo site da ${tenant.companyName} (@imovel_ici) e gostaria de informações sobre imóveis no DF.`
   );
 
   const handleLink = (path: string) => {
     setMobileOpen(false);
-    if (path === '/#contato') {
+    if (path === '/#contato' || path === '/#regioes') {
+      const id = path.replace('/#', '');
       if (currentPath !== '/') {
         onNavigate('/');
         window.setTimeout(() => {
-          document.getElementById('contato')?.scrollIntoView({ behavior: 'smooth' });
+          document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
         }, 120);
       } else {
-        document.getElementById('contato')?.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
       }
       return;
     }
@@ -43,66 +44,72 @@ export function SiteHeader({ tenant, currentPath, onNavigate }: SiteHeaderProps)
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[var(--surface-bg)]/95 backdrop-blur-md border-b border-[var(--border-color)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] sm:h-20 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-line Brand Logo + Wordmark */}
+    <header className="sticky top-0 z-40 bg-white border-t-[3px] border-t-[#004488] border-b border-b-[#DCE3EC] shadow-[0_1px_6px_rgba(0,47,95,0.06)]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        {/* Zone 1: Classic DFimóveis split-tone wordmark */}
         <button
           type="button"
           onClick={() => handleLink('/')}
-          className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--accent-color)]"
+          className="flex items-center gap-2 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#004488] cursor-pointer"
         >
           <BrandLogo
             src={tenant.logoUrl}
             alt={tenant.companyName}
-            className="h-14 sm:h-[68px] w-auto shrink-0"
+            className="h-9 w-9 shrink-0 rounded-md"
           />
-          <span className="font-display text-lg sm:text-xl font-semibold tracking-tight text-[var(--ink-primary)] whitespace-nowrap shrink-0">
-            A D S Imóveis
+          <span className="font-display text-xl font-extrabold tracking-tight whitespace-nowrap shrink-0">
+            <span className="text-[#004488]">Imóvel</span>
+            <span className="text-[#F58220]">Ici</span>
           </span>
         </button>
 
-        {/* Zone 2: 5 concise single-line nav links */}
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--ink-muted)]">
+        {/* Zone 2: 5 clean single-line portal links */}
+        <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-[#334155]">
           {navItems.map((item) => {
             const active =
-              item.path === '/'
-                ? currentPath === '/'
-                : item.path !== '/#contato' && currentPath.startsWith(item.path);
+              item.path !== '/#contato' &&
+              item.path !== '/#regioes' &&
+              currentPath.startsWith(item.path);
             return (
               <button
                 key={item.path}
                 type="button"
                 onClick={() => handleLink(item.path)}
-                className={`whitespace-nowrap shrink-0 transition-colors hover:text-[var(--ink-primary)] pb-0.5 border-b ${
-                  active
-                    ? 'text-[var(--ink-primary)] border-[var(--accent-color)]'
-                    : 'border-transparent'
+                className={`relative whitespace-nowrap shrink-0 transition-colors hover:text-[#004488] py-1 cursor-pointer ${
+                  active ? 'text-[#004488]' : ''
                 }`}
               >
                 {item.label}
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 right-0 -bottom-[21px] h-[3px] bg-[#F58220] transition-transform duration-150 origin-left ${
+                    active ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
               </button>
             );
           })}
         </nav>
 
-        {/* Zone 3: 1 primary CTA */}
+        {/* Zone 3: 1 bold orange DFimóveis primary CTA */}
         <div className="flex items-center gap-3 shrink-0">
           {whatsappUrl ? (
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center px-4 py-2 text-xs font-medium rounded-[var(--radius-btn)] bg-[var(--accent-color)] text-[var(--accent-text)] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              className="btn-shimmer hidden sm:inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-[var(--radius-btn)] bg-[#F58220] text-white hover:bg-[#DE6F10] transition-colors whitespace-nowrap shrink-0 shadow-xs"
             >
-              Atendimento WhatsApp
+              <MessageCircle className="w-3.5 h-3.5" />
+              WhatsApp {tenant.phone || '(61) 98448-1401'}
             </a>
           ) : (
             <button
               type="button"
               onClick={() => handleLink('/#contato')}
-              className="hidden sm:inline-flex items-center px-4 py-2 text-xs font-medium rounded-[var(--radius-btn)] bg-[var(--accent-color)] text-[var(--accent-text)] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              className="btn-shimmer hidden sm:inline-flex items-center px-4 py-2 text-xs font-bold rounded-[var(--radius-btn)] bg-[#F58220] text-white hover:bg-[#DE6F10] transition-colors whitespace-nowrap shrink-0"
             >
-              Agendar Atendimento
+              Falar com corretor
             </button>
           )}
 
@@ -110,7 +117,7 @@ export function SiteHeader({ tenant, currentPath, onNavigate }: SiteHeaderProps)
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Abrir menu"
-            className="md:hidden p-2 rounded-md text-[var(--ink-primary)] hover:bg-[var(--canvas-bg)]"
+            className="md:hidden p-2 rounded-md text-[#1A2B44] hover:bg-[#F4F6F9]"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -118,24 +125,34 @@ export function SiteHeader({ tenant, currentPath, onNavigate }: SiteHeaderProps)
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-[var(--border-color)] bg-[var(--surface-bg)] px-4 py-4 space-y-2">
+        <div className="md:hidden border-t border-[#DCE3EC] bg-white px-4 py-3 space-y-1 shadow-lg">
           {navItems.map((item) => (
             <button
               key={item.path}
               type="button"
               onClick={() => handleLink(item.path)}
-              className="block w-full text-left py-2.5 text-sm font-medium text-[var(--ink-primary)] border-b border-[var(--border-color)] last:border-b-0"
+              className="block w-full text-left py-2.5 text-sm font-semibold text-[#1A2B44] border-b border-[#EEF2F6] last:border-b-0"
             >
               {item.label}
             </button>
           ))}
+          {whatsappUrl && (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full text-center py-2.5 mt-2 rounded-md bg-[#F58220] text-white text-sm font-bold"
+            >
+              WhatsApp {tenant.phone || '(61) 98448-1401'}
+            </a>
+          )}
           <button
             type="button"
             onClick={() => {
               setMobileOpen(false);
               onNavigate('/admin');
             }}
-            className="block w-full text-left py-2.5 text-xs font-medium text-[var(--ink-muted)]"
+            className="block w-full text-left pt-2 text-xs font-medium text-[#52657E]"
           >
             Painel Administrativo
           </button>

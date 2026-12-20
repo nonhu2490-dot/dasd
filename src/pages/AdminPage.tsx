@@ -47,6 +47,7 @@ import {
   apiAdminDeleteLead,
   apiAdminDeleteProperty,
   apiAdminFetchAll,
+  apiAdminFirebaseSession,
   apiAdminLogin,
   apiAdminSaveDevelopment,
   apiAdminSaveLandingPage,
@@ -67,6 +68,7 @@ import {
   deleteLeadFromFirestore,
   deletePropertyFromFirestore,
   fetchAdminFirestoreData,
+  getFirebaseIdToken,
   signInWithGoogleFirebase,
   signOutFirebase,
   subscribeAuthChanges,
@@ -214,8 +216,17 @@ export function AdminPage({
   useEffect(() => {
     const unsub = subscribeAuthChanges((email) => {
       setFirebaseUserEmail(email);
-      if (email && (email === 'admin@x.com' || email === 'nonhu2490@gmail.com')) {
-        setAdminToken('fb_' + (auth.currentUser?.uid || 'admin'));
+      const clean = (email || '').trim().toLowerCase();
+      if (clean && (clean === 'admin@x.com' || clean === 'nonhu2490@gmail.com')) {
+        const existingToken = getAdminToken();
+        if (!existingToken || existingToken.startsWith('fb_')) {
+          getFirebaseIdToken()
+            .then((idToken) => {
+              if (idToken) return apiAdminFirebaseSession(idToken);
+              return null;
+            })
+            .catch(() => null);
+        }
         setAuthenticated(true);
       }
     });
@@ -238,64 +249,90 @@ export function AdminPage({
 
     const cleanEmail = loginEmail.trim().toLowerCase();
     const cleanPassword = loginPassword;
+    const isAllowedAdmin =
+      cleanEmail === 'admin@x.com' || cleanEmail === 'nonhu2490@gmail.com';
 
     // 1. Try Firebase Authentication directly (Client-side)
     try {
       const fb = await tryFirebaseEmailSignIn(cleanEmail, cleanPassword);
       if (fb.ok) {
-        const uid = fb.uid || auth.currentUser?.uid || 'admin';
-        setAdminToken('fb_' + uid);
-        setFirebaseUserEmail(auth.currentUser?.email || cleanEmail);
-        setFirebaseNotice('Autenticado com sucesso via Firebase.');
-        authenticatedSuccess = true;
+        const authedEmail = (fb.email || cleanEmail).trim().toLowerCase();
+        setFirebaseUserEmail(authedEmail);
+        if (fb.idToken) {
+          try {
+            await apiAdminFirebaseSession(fb.idToken);
+            setFirebaseNotice('Conectado com Firebase e servidor Vercel.');
+            authenticatedSuccess = true;
+          } catch (bridgeErr) {
+            const msg = bridgeErr instanceof Error ? bridgeErr.message : '';
+            if (msg.includes('não está autorizado')) {
+              specificError = msg;
+              await signOutFirebase().catch(() => {});
+            } else {
+              // Bridge unreachable — still open panel via verified Firebase session
+              setFirebaseNotice('Autenticado via Firebase (modo direto Firestore).');
+              authenticatedSuccess = true;
+            }
+          }
+        } else if (isAllowedAdmin) {
+          setFirebaseNotice('Autenticado via Firebase.');
+          authenticatedSuccess = true;
+        }
       } else if (fb.code) {
-        if (
+        if (fb.code === 'auth/unauthorized-domain') {
+          const host = typeof window !== 'undefined' ? window.location.hostname : 'seu domínio Vercel';
+          specificError = `Domínio "${host}" ainda não está autorizado no Firebase. Adicione-o em Firebase Console > Authentication > Configurações > Domínios autorizados.`;
+        } else if (fb.code === 'auth/operation-not-allowed') {
+          specificError =
+            'O login por E-mail/Senha não está ativado no Firebase Console (Authentication > Método de login).';
+        } else if (
           fb.code === 'auth/wrong-password' ||
-          fb.code === 'auth/invalid-credential' ||
-          fb.code === 'auth/email-already-in-use'
+          fb.code === 'auth/invalid-credential'
         ) {
           specificError =
-            'Senha incorreta para admin@x.com. Digite a senha cadastrada no Firebase Console.';
+            `E-mail ou senha incorretos para ${cleanEmail}. Confira a senha cadastrada no Firebase Console.`;
         } else if (fb.code === 'auth/too-many-requests') {
           specificError =
-            'Muitas tentativas sem sucesso. Aguarde alguns instantes ou altere a senha no Firebase Console.';
+            'Muitas tentativas seguidas. Aguarde alguns minutos ou redefina a senha no Firebase Console.';
         } else if (fb.code === 'auth/user-not-found') {
-          specificError = 'Usuário não encontrado no Firebase.';
+          specificError = `Usuário ${cleanEmail} não encontrado no Firebase Console.`;
         } else if (fb.code === 'auth/invalid-email') {
           specificError = 'Formato de e-mail inválido.';
+        } else if (fb.code === 'auth/network-request-failed') {
+          specificError = 'Sem conexão com o Firebase. Verificando servidor alternativo...';
         }
       }
     } catch {
-      // Firebase auth network or client exception
+      // Fall through to backend API login
     }
 
-    // 2. Try Backend Server API (as fallback or local dev)
-    if (!authenticatedSuccess) {
+    // 2. Try Backend Server API (/api/admin/login — works with Vercel ADMIN_EMAIL / ADMIN_PASSWORD)
+    if (!authenticatedSuccess && !specificError.includes('não está autorizado')) {
       try {
         await apiAdminLogin(cleanEmail, cleanPassword);
         authenticatedSuccess = true;
+        specificError = '';
       } catch (err) {
-        if (!specificError) {
+        if (!specificError || specificError.includes('servidor alternativo')) {
           specificError =
             err instanceof Error && !err.message.includes('404')
               ? err.message
-              : 'Senha incorreta. Verifique a senha cadastrada para admin@x.com no Firebase Console.';
+              : `Não foi possível entrar com ${cleanEmail}. Confira o e-mail e a senha.`;
         }
       }
     }
 
     if (authenticatedSuccess) {
-      try {
-        await loadAdminWorkspace(activeTenantId);
-      } catch (loadErr) {
-        console.warn('Aviso ao carregar workspace:', loadErr);
-      }
-      setAuthenticated(true);
       setLoginError('');
+      setAuthenticated(true);
+      // Load admin data right away without blocking panel opening
+      loadAdminWorkspace(activeTenantId).catch((loadErr) => {
+        console.warn('Aviso ao carregar workspace:', loadErr);
+      });
     } else {
       setLoginError(
         specificError ||
-          'Não foi possível entrar. Verifique a senha cadastrada para admin@x.com no Firebase Console.'
+          'Não foi possível entrar. Verifique e-mail e senha no Firebase Console.'
       );
     }
     setLoginBusy(false);
@@ -354,8 +391,8 @@ export function AdminPage({
           description: prop.description || '',
           transactionType: prop.transactionType || 'venda',
           propertyType: prop.propertyType || 'apartamento',
-          neighborhood: prop.neighborhood || 'Ipiranga',
-          city: prop.city || 'São Paulo',
+          neighborhood: prop.neighborhood || 'Noroeste',
+          city: prop.city || 'Brasília - DF',
           regionHighlight: prop.regionHighlight || '',
           salePrice: Number(prop.salePrice) || 0,
           rentPrice: Number(prop.rentPrice) || 0,
@@ -509,15 +546,15 @@ export function AdminPage({
               <ArrowLeft className="w-3.5 h-3.5" />
               Voltar ao site público
             </button>
-            <div className="pt-2">
+            <div className="pt-2 flex justify-center">
               <BrandLogo
                 src={tenant.logoUrl}
                 alt={tenant.companyName}
-                className="h-36 w-auto mx-auto"
+                className="h-16 w-16 rounded-xl shadow-sm"
               />
             </div>
             <p className="text-xs uppercase tracking-widest text-[var(--ink-muted)] pt-1">
-              A D S Imóveis · CRECI 226079-F
+              Imóvel Ici · Credenciada Quadraimob
             </p>
             <h1 className="font-display text-3xl font-semibold">
               Painel Administrativo
@@ -536,17 +573,20 @@ export function AdminPage({
 
           {auth.currentUser?.email && (
             <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
-              <div>
-                <p className="font-medium">Sessão Firebase ativa: {auth.currentUser.email}</p>
+              <div className="min-w-0">
+                <p className="font-medium truncate">Sessão Firebase ativa: {auth.currentUser.email}</p>
                 <p className="text-[11px] text-emerald-700">Clique para entrar diretamente no painel.</p>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setAdminToken('fb_' + auth.currentUser?.uid);
+                onClick={async () => {
+                  const idToken = await getFirebaseIdToken();
+                  if (idToken) {
+                    await apiAdminFirebaseSession(idToken).catch(() => {});
+                  }
                   setAuthenticated(true);
                 }}
-                className="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 transition-colors shrink-0"
+                className="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 transition-colors shrink-0 cursor-pointer"
               >
                 Acessar
               </button>
@@ -635,7 +675,7 @@ export function AdminPage({
               alt={tenant.companyName}
               className="h-20 w-auto"
             />
-            <p className="font-display text-lg font-semibold leading-tight">A D S Imóveis</p>
+            <p className="font-display text-lg font-semibold leading-tight">Imóvel Ici</p>
             <p className="text-xs text-[var(--ink-muted)] truncate">
               Tenant: {tenant.tenantId}
             </p>
@@ -715,7 +755,7 @@ export function AdminPage({
                     tenantId: tenant.tenantId,
                     transactionType: 'venda',
                     propertyType: 'apartamento',
-                    neighborhood: tenant.regions[0] || 'Ipiranga',
+                    neighborhood: tenant.regions[0] || 'Noroeste',
                     city: tenant.city,
                     areaSqm: 65,
                     bedrooms: 2,
@@ -799,7 +839,7 @@ export function AdminPage({
                     tenantId: tenant.tenantId,
                     transactionType: 'venda',
                     propertyType: 'apartamento',
-                    neighborhood: tenant.regions[0] || 'Ipiranga',
+                    neighborhood: tenant.regions[0] || 'Noroeste',
                     city: tenant.city,
                     areaSqm: 60,
                     bedrooms: 2,
@@ -889,7 +929,7 @@ export function AdminPage({
                   </label>
 
                   <label className="space-y-1 text-xs">
-                    <span className="font-medium">Bairro (São Paulo)</span>
+                    <span className="font-medium">Região / Bairro (DF)</span>
                     <input
                       type="text"
                       value={editingProperty.neighborhood || ''}
@@ -899,7 +939,7 @@ export function AdminPage({
                           neighborhood: e.target.value,
                         })
                       }
-                      placeholder="Ex.: Ipiranga, Vila Liviero..."
+                      placeholder="Ex.: Noroeste, Guará II, Park Sul..."
                       className="w-full h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
                     />
                   </label>
@@ -915,7 +955,7 @@ export function AdminPage({
                           regionHighlight: e.target.value,
                         })
                       }
-                      placeholder="Ex.: Próximo ao Metrô Alto do Ipiranga"
+                      placeholder="Ex.: Ao lado do Parque Burle Marx"
                       className="w-full h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
                     />
                   </label>
@@ -1372,7 +1412,7 @@ export function AdminPage({
                 onClick={() =>
                   setEditingDev({
                     tenantId: tenant.tenantId,
-                    neighborhood: 'Ipiranga',
+                    neighborhood: 'Noroeste',
                     city: tenant.city,
                     stage: 'pronto',
                     published: true,
@@ -1475,8 +1515,8 @@ export function AdminPage({
                             tenantId: tenant.tenantId,
                             slug: (editingDev.slug || editingDev.id || `dev_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '-'),
                             name: editingDev.name || 'Empreendimento',
-                            neighborhood: editingDev.neighborhood || 'Ipiranga',
-                            city: editingDev.city || 'São Paulo',
+                            neighborhood: editingDev.neighborhood || 'Noroeste',
+                            city: editingDev.city || 'Brasília - DF',
                             stage: editingDev.stage || 'pronto',
                             summary: editingDev.summary || '',
                             coverImage: editingDev.coverImage || '',
@@ -1554,7 +1594,7 @@ export function AdminPage({
                 onClick={() =>
                   setEditingLp({
                     tenantId: tenant.tenantId,
-                    targetRegion: 'Ipiranga',
+                    targetRegion: 'Noroeste',
                     propertyFilterType: 'apartamento',
                     ctaLabel: 'Solicitar opções',
                     published: true,
@@ -1645,7 +1685,7 @@ export function AdminPage({
                           subheadline: editingLp.subheadline || '',
                           heroImage: editingLp.heroImage || '',
                           ctaLabel: editingLp.ctaLabel || 'Falar com a Corretora',
-                          targetRegion: editingLp.targetRegion || 'São Paulo',
+                          targetRegion: editingLp.targetRegion || 'Brasília - DF',
                           propertyFilterType: editingLp.propertyFilterType || '',
                           bodyText: editingLp.bodyText || '',
                           published: editingLp.published !== false,

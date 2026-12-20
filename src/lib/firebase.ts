@@ -1,7 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
-  createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -135,28 +134,38 @@ export function subscribeAuthChanges(cb: (email: string | null) => void): () => 
   });
 }
 
+export async function getFirebaseIdToken(forceRefresh = false): Promise<string | null> {
+  if (!auth.currentUser) return null;
+  try {
+    return await auth.currentUser.getIdToken(forceRefresh);
+  } catch {
+    return null;
+  }
+}
+
 export async function tryFirebaseEmailSignIn(
   email: string,
   password: string
-): Promise<{ ok: boolean; code?: string; uid?: string; message?: string }> {
+): Promise<{
+  ok: boolean;
+  code?: string;
+  uid?: string;
+  email?: string;
+  idToken?: string;
+  message?: string;
+}> {
   try {
     const cred = await signInWithEmailAndPassword(auth, email, password);
-    return { ok: true, uid: cred.user.uid };
+    const idToken = await cred.user.getIdToken().catch(() => undefined);
+    return {
+      ok: true,
+      uid: cred.user.uid,
+      email: cred.user.email || email,
+      idToken,
+    };
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code || 'unknown';
     const message = (err as { message?: string })?.message || '';
-    if (code === 'auth/user-not-found') {
-      try {
-        const created = await createUserWithEmailAndPassword(auth, email, password);
-        return { ok: true, uid: created.user.uid };
-      } catch (createErr: unknown) {
-        return {
-          ok: false,
-          code: (createErr as { code?: string })?.code || code,
-          message: (createErr as { message?: string })?.message || message,
-        };
-      }
-    }
     return { ok: false, code, message };
   }
 }

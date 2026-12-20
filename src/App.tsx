@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type {
   Development,
   LandingPage,
@@ -18,19 +18,44 @@ import { fetchPublicFirestoreData } from './lib/firebase';
 import { SiteHeader } from './components/SiteHeader';
 import { SiteFooter } from './components/SiteFooter';
 import { ScrollProgressLine } from './components/ModernEffects';
-import { SocialFloatingDock } from './components/SocialFloatingDock';
-import { VirtualAssistantWidget } from './components/VirtualAssistantWidget';
 import { CinematicIntro } from './components/CinematicIntro';
 import { HomePage } from './pages/HomePage';
-import { CatalogPage } from './pages/CatalogPage';
-import { PropertyDetailPage } from './pages/PropertyDetailPage';
-import {
-  AboutPage,
-  DevelopmentsPage,
-  DynamicLandingPage,
-  PrivacyLgpdPage,
-} from './pages/PublicSubPages';
-import { AdminPage } from './pages/AdminPage';
+
+const CatalogPage = lazy(() =>
+  import('./pages/CatalogPage').then((m) => ({ default: m.CatalogPage }))
+);
+const PropertyDetailPage = lazy(() =>
+  import('./pages/PropertyDetailPage').then((m) => ({
+    default: m.PropertyDetailPage,
+  }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/PublicSubPages').then((m) => ({ default: m.AboutPage }))
+);
+const DevelopmentsPage = lazy(() =>
+  import('./pages/PublicSubPages').then((m) => ({ default: m.DevelopmentsPage }))
+);
+const DynamicLandingPage = lazy(() =>
+  import('./pages/PublicSubPages').then((m) => ({
+    default: m.DynamicLandingPage,
+  }))
+);
+const PrivacyLgpdPage = lazy(() =>
+  import('./pages/PublicSubPages').then((m) => ({ default: m.PrivacyLgpdPage }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const SocialFloatingDock = lazy(() =>
+  import('./components/SocialFloatingDock').then((m) => ({
+    default: m.SocialFloatingDock,
+  }))
+);
+const VirtualAssistantWidget = lazy(() =>
+  import('./components/VirtualAssistantWidget').then((m) => ({
+    default: m.VirtualAssistantWidget,
+  }))
+);
 
 const INITIAL_FILTERS: PropertyFilters = {
   query: '',
@@ -109,8 +134,22 @@ export default function App() {
   const [filters, setFilters] = useState<PropertyFilters>(INITIAL_FILTERS);
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     const path = window.location.pathname || '/';
-    return !path.startsWith('/admin');
+    if (path.startsWith('/admin')) return false;
+    try {
+      return window.sessionStorage.getItem('imovel_ici_intro_seen_v2') !== '1';
+    } catch {
+      return true;
+    }
   });
+
+  const handleIntroComplete = useCallback(() => {
+    setShowIntro(false);
+    try {
+      window.sessionStorage.setItem('imovel_ici_intro_seen_v2', '1');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const refreshPublicData = useCallback(
     async (tid = activeTenantId) => {
@@ -248,6 +287,7 @@ export default function App() {
       <HomePage
         tenant={tenant}
         properties={properties}
+        developments={developments}
         landingPages={landingPages}
         onNavigate={navigate}
         onQuickSearch={(partial) =>
@@ -269,11 +309,11 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--canvas-bg)] text-[var(--ink-primary)]">
+    <div className="min-h-screen flex flex-col bg-[var(--canvas-bg)] text-[var(--ink-primary)] overflow-x-clip">
       {showIntro && (
         <CinematicIntro
           tenant={tenant}
-          onComplete={() => setShowIntro(false)}
+          onComplete={handleIntroComplete}
         />
       )}
       <ScrollProgressLine />
@@ -282,22 +322,37 @@ export default function App() {
         currentPath={currentPath}
         onNavigate={navigate}
       />
-      <main className="flex-1">{renderPage()}</main>
+      <main className="flex-1">
+        <Suspense
+          fallback={
+            <div className="min-h-[60vh] flex items-center justify-center">
+              <div className="w-8 h-8 border-2 border-[#004488] border-t-transparent rounded-full animate-spin" />
+            </div>
+          }
+        >
+          {renderPage()}
+        </Suspense>
+      </main>
       <SiteFooter
         tenant={tenant}
         landingPages={landingPages}
         onNavigate={navigate}
+        onQuickSearch={(partial) =>
+          setFilters({ ...INITIAL_FILTERS, ...partial })
+        }
         onReplayIntro={() => setShowIntro(true)}
       />
-      <VirtualAssistantWidget
-        tenant={tenant}
-        onNavigate={navigate}
-        onFallbackContact={scrollToContactSection}
-      />
-      <SocialFloatingDock
-        tenant={tenant}
-        onFallbackContact={scrollToContactSection}
-      />
+      <Suspense fallback={null}>
+        <VirtualAssistantWidget
+          tenant={tenant}
+          onNavigate={navigate}
+          onFallbackContact={scrollToContactSection}
+        />
+        <SocialFloatingDock
+          tenant={tenant}
+          onFallbackContact={scrollToContactSection}
+        />
+      </Suspense>
     </div>
   );
 }

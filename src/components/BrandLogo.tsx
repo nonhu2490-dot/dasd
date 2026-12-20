@@ -10,8 +10,8 @@ interface BrandLogoProps {
 
 export function BrandLogo({
   src,
-  alt = 'A D S Imóveis e Intermediações de Negócios',
-  className = 'h-16 w-auto',
+  alt = 'Imóvel Ici — Imóvel Aqui',
+  className = 'h-12 w-12',
   tone = 'on-light',
 }: BrandLogoProps) {
   const initialSrc = src?.trim() || OFFICIAL_LOGO_URL;
@@ -23,10 +23,10 @@ export function BrandLogo({
     setCurrentSrc(initialSrc);
   }
 
-  const filterClass =
+  const toneClass =
     tone === 'on-dark'
-      ? '[filter:drop-shadow(0_0_10px_rgba(255,255,255,0.92))_drop-shadow(0_2px_16px_rgba(255,255,255,0.45))]'
-      : '[filter:drop-shadow(0_2px_6px_rgba(40,12,72,0.12))]';
+      ? 'rounded-xl bg-white p-1 shadow-md'
+      : 'rounded-lg bg-white';
 
   return (
     <img
@@ -38,7 +38,7 @@ export function BrandLogo({
           setCurrentSrc(OFFICIAL_LOGO_LOCAL);
         }
       }}
-      className={`bg-transparent object-contain select-none ${filterClass} ${className}`}
+      className={`object-contain select-none ${toneClass} ${className}`}
     />
   );
 }

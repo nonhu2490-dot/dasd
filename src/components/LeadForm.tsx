@@ -22,7 +22,7 @@ export function LeadForm({
   defaultInterest = 'visita',
   sourcePage = '/',
   heading = 'Solicite atendimento ou agende uma visita',
-  subheading = 'Atendimento consultivo pela A D S Imóveis e Intermediações de Negócios (CRECI 226079-F) em São Paulo.',
+  subheading = 'Atendimento consultivo pela Imóvel Ici — Imóvel Aqui (Credenciada Quadraimob) em Brasília - DF.',
 }: LeadFormProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -41,8 +41,8 @@ export function LeadForm({
   const whatsappUrl = buildWhatsAppLink(
     tenant.whatsapp,
     propertyTitle
-      ? `Olá, tenho interesse no imóvel "${propertyTitle}" visto no site da ${tenant.companyName}.`
-      : `Olá, gostaria de atendimento imobiliário em São Paulo com a ${tenant.companyName}.`
+      ? `Olá, tenho interesse no imóvel "${propertyTitle}" visto no site da ${tenant.companyName} (@imovel_ici).`
+      : `Olá, gostaria de atendimento imobiliário em Brasília - DF com a ${tenant.companyName}.`
   );
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -168,7 +168,7 @@ export function LeadForm({
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="(11) 00000-0000"
+            placeholder="(61) 98448-1401"
             className="w-full px-3.5 py-2.5 text-sm bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-[var(--radius-btn)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-color)]"
           />
         </label>
@@ -214,7 +214,7 @@ export function LeadForm({
           rows={3}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Conte o tipo de imóvel, região de São Paulo ou horário preferido..."
+          placeholder="Conte o tipo de imóvel, região do DF (Noroeste, Guará, Park Sul, Samambaia...) ou horário preferido..."
           className="w-full px-3.5 py-2.5 text-sm bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-[var(--radius-btn)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-color)]"
         />
       </label>

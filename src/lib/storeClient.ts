@@ -14,9 +14,13 @@ const ADMIN_TOKEN_KEY = 'ads_admin_session_token';
 
 function readStoredToken(): string | null {
   try {
-    return typeof window !== 'undefined'
-      ? window.sessionStorage.getItem(ADMIN_TOKEN_KEY)
-      : null;
+    if (typeof window === 'undefined') return null;
+    const raw = window.sessionStorage.getItem(ADMIN_TOKEN_KEY);
+    if (raw && raw.startsWith('fb_')) {
+      window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      return null;
+    }
+    return raw;
   } catch {
     return null;
   }
@@ -69,6 +73,20 @@ export async function apiAdminLogin(email: string, password: string) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
+  });
+  const data = await parseJson<{
+    token: string;
+    user: { email: string; role: string; tenantId: string };
+  }>(res);
+  setAdminToken(data.token);
+  return data;
+}
+
+export async function apiAdminFirebaseSession(idToken: string) {
+  const res = await fetch('/api/admin/firebase-session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
   });
   const data = await parseJson<{
     token: string;

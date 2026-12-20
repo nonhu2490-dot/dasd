@@ -122,7 +122,7 @@ export function AIStudioModule({ properties, onSaveProperty }: AIStudioModulePro
     try {
       const result = await apiAnalyzePhoto(
         currentImg,
-        `${property.title} — ${property.neighborhood}, São Paulo`
+        `${property.title} — ${property.neighborhood}, Brasília - DF`
       );
       setAnalysis(result);
       if (result.enhancementParams) {
@@ -221,7 +221,7 @@ export function AIStudioModule({ properties, onSaveProperty }: AIStudioModulePro
           ? storyboard.scenes
           : loadedImages.map((_im, idx) => ({
               sceneNumber: idx + 1,
-              caption: idx === 0 ? property.title : `${property.neighborhood} · São Paulo`,
+              caption: idx === 0 ? property.title : `${property.neighborhood} · Brasília - DF`,
               voiceover: '',
               motion: idx % 2 === 0 ? ('zoom-in' as const) : ('pan-right' as const),
               durationSec: 3,
@@ -281,7 +281,7 @@ export function AIStudioModule({ properties, onSaveProperty }: AIStudioModulePro
           ctx.fillStyle = 'rgba(255,255,255,0.85)';
           ctx.font = '600 18px sans-serif';
           ctx.fillText(
-            `A D S IMÓVEIS · CRECI 226079-F · ${property.neighborhood.toUpperCase()}`,
+            `IMÓVEL ICI · QUADRAIMOB · ${property.neighborhood.toUpperCase()}`,
             56,
             618
           );
@@ -344,7 +344,7 @@ export function AIStudioModule({ properties, onSaveProperty }: AIStudioModulePro
   const handleGenerateCopy = async () => {
     setBusy(true);
     setErrorMsg('');
-    setStatusMsg('Redigindo descrições comerciais para São Paulo...');
+    setStatusMsg('Redigindo descrições comerciais para Brasília - DF...');
     try {
       const copy = await apiGenerateDescription(property);
       setGeneratedCopy(copy);
@@ -379,7 +379,7 @@ export function AIStudioModule({ properties, onSaveProperty }: AIStudioModulePro
             Inteligência Artificial Aplicada ao Portfólio
           </p>
           <h2 className="font-display text-2xl font-semibold">
-            Estúdio de IA Imobiliária — A D S Imóveis
+            Estúdio de IA Imobiliária — Imóvel Ici
           </h2>
         </div>
 
@@ -604,7 +604,7 @@ export function AIStudioModule({ properties, onSaveProperty }: AIStudioModulePro
             </h3>
             <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
               A IA cria o roteiro de cenas, movimentos de câmera e legendas comerciais
-              focadas em São Paulo; em seguida, o motor audiovisual renderiza um vídeo HD
+              focadas em Brasília - DF; em seguida, o motor audiovisual renderiza um vídeo HD
               pronto para o site e redes sociais.
             </p>
             <div className="flex flex-wrap gap-3">
@@ -753,11 +753,11 @@ export function AIStudioModule({ properties, onSaveProperty }: AIStudioModulePro
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="font-display text-xl font-semibold">
-                Gerador de Descrições Comerciais — A D S Imóveis
+                Gerador de Descrições Comerciais — Imóvel Ici
               </h3>
               <p className="text-xs text-[var(--ink-muted)] mt-1">
                 Redige descrição editorial para o portal, legenda para Instagram e palavras-chave
-                de SEO local em São Paulo (CRECI 226079-F).
+                de SEO local em Brasília - DF (@imovel_ici · Credenciada Quadraimob).
               </p>
             </div>
             <button
