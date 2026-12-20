@@ -1,11 +1,14 @@
 import { initializeApp } from 'firebase/app';
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   getAuth,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updatePassword,
 } from 'firebase/auth';
 import {
   Timestamp,
@@ -16,6 +19,7 @@ import {
   getDocFromServer,
   getDocs,
   getFirestore,
+  limit,
   query,
   serverTimestamp,
   setDoc,
@@ -176,6 +180,310 @@ export async function signInWithGoogleFirebase() {
 
 export async function signOutFirebase() {
   return signOut(auth);
+}
+
+export function isFirebasePasswordUser(): boolean {
+  const user = auth.currentUser;
+  if (!user || !user.email) return false;
+  return user.providerData.some((p) => p.providerId === 'password');
+}
+
+export async function changeFirebaseAdminPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<{ ok: boolean; code?: string; error?: string }> {
+  const user = auth.currentUser;
+  if (!user || !user.email) {
+    return {
+      ok: false,
+      code: 'no-user',
+      error: 'Nenhuma sessão Firebase ativa com e-mail e senha.',
+    };
+  }
+  if (!currentPassword) {
+    return {
+      ok: false,
+      code: 'missing-current',
+      error: 'Informe a senha atual para confirmar a alteração.',
+    };
+  }
+  if (newPassword.length < 6 || newPassword.length > 128) {
+    return {
+      ok: false,
+      code: 'weak-length',
+      error: 'A nova senha deve ter entre 6 e 128 caracteres.',
+    };
+  }
+  try {
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    await updatePassword(user, newPassword);
+    await user.getIdToken(true).catch(() => {});
+    return { ok: true };
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || 'unknown';
+    if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+      return { ok: false, code, error: 'Senha atual incorreta.' };
+    }
+    if (code === 'auth/weak-password') {
+      return {
+        ok: false,
+        code,
+        error: 'A nova senha é muito fraca. Use pelo menos 6 caracteres combinando letras e números.',
+      };
+    }
+    if (code === 'auth/requires-recent-login') {
+      return {
+        ok: false,
+        code,
+        error: 'Por segurança, saia e entre novamente no painel antes de alterar a senha.',
+      };
+    }
+    if (code === 'auth/too-many-requests') {
+      return {
+        ok: false,
+        code,
+        error: 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.',
+      };
+    }
+    if (code === 'auth/network-request-failed') {
+      return {
+        ok: false,
+        code,
+        error: 'Sem conexão com o Firebase. Verifique sua internet e tente novamente.',
+      };
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return {
+        ok: false,
+        code,
+        error: 'Alteração de senha por e-mail/senha não está habilitada no Firebase.',
+      };
+    }
+    return {
+      ok: false,
+      code,
+      error: err instanceof Error ? err.message : 'Não foi possível atualizar a senha no Firebase.',
+    };
+  }
+}
+
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object' && !(value instanceof Timestamp)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefinedDeep(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
+export interface AutoSeedResult {
+  ok: boolean;
+  seeded: boolean;
+  tenantCreated: boolean;
+  adminDocCreated: boolean;
+  propertiesSeeded: number;
+  developmentsSeeded: number;
+  landingPagesSeeded: number;
+  errors: string[];
+}
+
+export async function autoSeedFirestoreIfEmpty(
+  tenant: TenantConfig,
+  properties: Property[],
+  developments: Development[],
+  landingPages: LandingPage[]
+): Promise<AutoSeedResult> {
+  const result: AutoSeedResult = {
+    ok: false,
+    seeded: false,
+    tenantCreated: false,
+    adminDocCreated: false,
+    propertiesSeeded: 0,
+    developmentsSeeded: 0,
+    landingPagesSeeded: 0,
+    errors: [],
+  };
+  const user = auth.currentUser;
+  if (!user) return result;
+
+  const tenantId = tenant.tenantId;
+
+  // 1. Ensure tenant document exists FIRST (required by firestore.rules for child docs)
+  try {
+    const tenantSnap = await getDoc(doc(db, 'tenants', tenantId));
+    if (!tenantSnap.exists()) {
+      await syncTenantToFirestore(tenant);
+      result.tenantCreated = true;
+      result.seeded = true;
+    }
+  } catch (err) {
+    result.errors.push(
+      `tenant: ${err instanceof Error ? err.message : String(err)}`
+    );
+    return result;
+  }
+
+  // 2. Ensure admin profile document exists for current user (non-blocking)
+  try {
+    const adminRef = doc(db, 'admins', user.uid);
+    const adminSnap = await getDoc(adminRef);
+    if (!adminSnap.exists() && user.email) {
+      await setDoc(adminRef, {
+        uid: user.uid,
+        email: clampString(user.email, 140),
+        role: 'admin',
+        tenantId: clampString(tenantId, 64),
+        createdAt: serverTimestamp(),
+      });
+      result.adminDocCreated = true;
+      result.seeded = true;
+    }
+  } catch {
+    // Non-fatal: bootstrap admin emails already have full access via firestore.rules
+  }
+
+  // 3. Seed empty collections only (bounded limit(1) checks preserve edits & quota)
+  try {
+    const propCheck = await getDocs(
+      query(collection(db, 'properties'), where('tenantId', '==', tenantId), limit(1))
+    );
+    if (propCheck.empty && properties.length > 0) {
+      for (const prop of properties) {
+        try {
+          await syncPropertyToFirestore({ ...prop, tenantId });
+          result.propertiesSeeded += 1;
+        } catch (err) {
+          result.errors.push(
+            `property/${prop.id}: ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
+      }
+      if (result.propertiesSeeded > 0) result.seeded = true;
+    }
+  } catch (err) {
+    result.errors.push(
+      `properties-check: ${err instanceof Error ? err.message : String(err)}`
+    );
+  }
+
+  try {
+    const devCheck = await getDocs(
+      query(collection(db, 'developments'), where('tenantId', '==', tenantId), limit(1))
+    );
+    if (devCheck.empty && developments.length > 0) {
+      for (const dev of developments) {
+        try {
+          await syncDevelopmentToFirestore({ ...dev, tenantId });
+          result.developmentsSeeded += 1;
+        } catch (err) {
+          result.errors.push(
+            `development/${dev.id}: ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
+      }
+      if (result.developmentsSeeded > 0) result.seeded = true;
+    }
+  } catch (err) {
+    result.errors.push(
+      `developments-check: ${err instanceof Error ? err.message : String(err)}`
+    );
+  }
+
+  try {
+    const lpCheck = await getDocs(
+      query(collection(db, 'landingPages'), where('tenantId', '==', tenantId), limit(1))
+    );
+    if (lpCheck.empty && landingPages.length > 0) {
+      for (const lp of landingPages) {
+        try {
+          await syncLandingPageToFirestore({ ...lp, tenantId });
+          result.landingPagesSeeded += 1;
+        } catch (err) {
+          result.errors.push(
+            `landingPage/${lp.id}: ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
+      }
+      if (result.landingPagesSeeded > 0) result.seeded = true;
+    }
+  } catch (err) {
+    result.errors.push(
+      `landingPages-check: ${err instanceof Error ? err.message : String(err)}`
+    );
+  }
+
+  result.ok = result.errors.length === 0;
+  return result;
+}
+
+export async function forceResyncFirestore(
+  tenant: TenantConfig,
+  properties: Property[],
+  developments: Development[],
+  landingPages: LandingPage[]
+): Promise<AutoSeedResult> {
+  const result: AutoSeedResult = {
+    ok: false,
+    seeded: false,
+    tenantCreated: false,
+    adminDocCreated: false,
+    propertiesSeeded: 0,
+    developmentsSeeded: 0,
+    landingPagesSeeded: 0,
+    errors: [],
+  };
+  if (!auth.currentUser) return result;
+  const tenantId = tenant.tenantId;
+  try {
+    await syncTenantToFirestore(tenant);
+    result.tenantCreated = true;
+    result.seeded = true;
+  } catch (err) {
+    result.errors.push(
+      `tenant: ${err instanceof Error ? err.message : String(err)}`
+    );
+    return result;
+  }
+  for (const prop of properties) {
+    try {
+      await syncPropertyToFirestore({ ...prop, tenantId });
+      result.propertiesSeeded += 1;
+    } catch (err) {
+      result.errors.push(
+        `property/${prop.id}: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+  }
+  for (const dev of developments) {
+    try {
+      await syncDevelopmentToFirestore({ ...dev, tenantId });
+      result.developmentsSeeded += 1;
+    } catch (err) {
+      result.errors.push(
+        `development/${dev.id}: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+  }
+  for (const lp of landingPages) {
+    try {
+      await syncLandingPageToFirestore({ ...lp, tenantId });
+      result.landingPagesSeeded += 1;
+    } catch (err) {
+      result.errors.push(
+        `landingPage/${lp.id}: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+  }
+  result.ok = result.errors.length === 0;
+  return result;
 }
 
 export async function fetchPublicFirestoreData(tenantId: string): Promise<{
@@ -418,8 +726,12 @@ export async function syncPropertyToFirestore(property: Property): Promise<void>
         : [],
       videoUrl: clampString(property.videoUrl, 1000),
       virtualTourMode: property.virtualTourMode || 'panoramic_360',
-      ...(property.virtualTourData ? { virtualTourData: property.virtualTourData } : {}),
-      ...(property.aiAnalysis ? { aiAnalysis: property.aiAnalysis } : {}),
+      ...(property.virtualTourData
+        ? { virtualTourData: stripUndefinedDeep(property.virtualTourData) }
+        : {}),
+      ...(property.aiAnalysis
+        ? { aiAnalysis: stripUndefinedDeep(property.aiAnalysis) }
+        : {}),
       featured: Boolean(property.featured),
       published: Boolean(property.published),
       status: property.status || 'disponivel',

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   Building2,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   LogOut,
   Palette,
   Plus,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -63,12 +65,16 @@ import {
   FIREBASE_PROJECT_ID,
   FIRESTORE_DATABASE_ID,
   auth,
+  autoSeedFirestoreIfEmpty,
+  changeFirebaseAdminPassword,
   deleteDevelopmentFromFirestore,
   deleteLandingPageFromFirestore,
   deleteLeadFromFirestore,
   deletePropertyFromFirestore,
   fetchAdminFirestoreData,
+  forceResyncFirestore,
   getFirebaseIdToken,
+  isFirebasePasswordUser,
   signInWithGoogleFirebase,
   signOutFirebase,
   subscribeAuthChanges,
@@ -151,6 +157,19 @@ export function AdminPage({
   // Password Change State
   const [currPass, setCurrPass] = useState('');
   const [newPass, setNewPass] = useState('');
+  const [confirmNewPass, setConfirmNewPass] = useState('');
+  const [showCurrPass, setShowCurrPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [passBusy, setPassBusy] = useState(false);
+  const [passSuccess, setPassSuccess] = useState('');
+  const [passError, setPassError] = useState('');
+
+  // Auto-setup Database State
+  const [autoSetupStatus, setAutoSetupStatus] = useState<'idle' | 'running' | 'ready' | 'warning'>('idle');
+  const [autoSetupNote, setAutoSetupNote] = useState('');
+  const [syncBusy, setSyncBusy] = useState(false);
+  const autoSeededRef = useRef<Set<string>>(new Set());
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -173,35 +192,42 @@ export function AdminPage({
       leads: [],
     }));
     const fsData = await fetchAdminFirestoreData(tid).catch(() => null);
-    setTenant(fsData?.tenant || data.tenant);
+    const mergedTenant = fsData?.tenant || data.tenant;
+    setTenant(mergedTenant);
     setTenants(data.tenants);
 
+    let mergedProperties: Property[];
     if (fsData && fsData.properties.length > 0) {
       const propMap = new Map<string, Property>();
       for (const p of data.properties) propMap.set(p.id, p);
       for (const p of fsData.properties) propMap.set(p.id, p);
-      setProperties(Array.from(propMap.values()));
+      mergedProperties = Array.from(propMap.values());
     } else {
-      setProperties(data.properties);
+      mergedProperties = data.properties;
     }
+    setProperties(mergedProperties);
 
+    let mergedDevelopments: Development[];
     if (fsData && fsData.developments.length > 0) {
       const devMap = new Map<string, Development>();
       for (const d of data.developments) devMap.set(d.id, d);
       for (const d of fsData.developments) devMap.set(d.id, d);
-      setDevelopments(Array.from(devMap.values()));
+      mergedDevelopments = Array.from(devMap.values());
     } else {
-      setDevelopments(data.developments);
+      mergedDevelopments = data.developments;
     }
+    setDevelopments(mergedDevelopments);
 
+    let mergedLandingPages: LandingPage[];
     if (fsData && fsData.landingPages.length > 0) {
       const lpMap = new Map<string, LandingPage>();
       for (const l of data.landingPages) lpMap.set(l.id, l);
       for (const l of fsData.landingPages) lpMap.set(l.id, l);
-      setLandingPages(Array.from(lpMap.values()));
+      mergedLandingPages = Array.from(lpMap.values());
     } else {
-      setLandingPages(data.landingPages);
+      mergedLandingPages = data.landingPages;
     }
+    setLandingPages(mergedLandingPages);
 
     if (fsData && fsData.leads.length > 0) {
       const leadMap = new Map<string, Lead>();
@@ -210,6 +236,48 @@ export function AdminPage({
       setLeads(Array.from(leadMap.values()));
     } else {
       setLeads(data.leads);
+    }
+
+    // Automatic zero-config Firestore setup: runs silently once per tenant per session
+    if (auth.currentUser && !autoSeededRef.current.has(tid)) {
+      autoSeededRef.current.add(tid);
+      setAutoSetupStatus('running');
+      autoSeedFirestoreIfEmpty(
+        mergedTenant,
+        mergedProperties.length > 0 ? mergedProperties : DEFAULT_PROPERTIES,
+        mergedDevelopments.length > 0 ? mergedDevelopments : DEFAULT_DEVELOPMENTS,
+        mergedLandingPages.length > 0 ? mergedLandingPages : DEFAULT_LANDING_PAGES
+      )
+        .then((res) => {
+          if (res.ok) {
+            setAutoSetupStatus('ready');
+            if (res.seeded) {
+              const parts: string[] = [];
+              if (res.tenantCreated) parts.push('configuração da corretora');
+              if (res.propertiesSeeded > 0) parts.push(`${res.propertiesSeeded} imóveis`);
+              if (res.developmentsSeeded > 0) parts.push(`${res.developmentsSeeded} empreendimentos`);
+              if (res.landingPagesSeeded > 0) parts.push(`${res.landingPagesSeeded} páginas`);
+              const summary = parts.length > 0 ? ` (${parts.join(', ')})` : '';
+              setAutoSetupNote(`Banco de dados configurado automaticamente${summary}.`);
+              notify(`Banco de dados configurado automaticamente${summary}.`);
+              onDataChanged(tid).catch(() => {});
+            } else {
+              setAutoSetupNote('Banco de dados Firestore já está configurado e sincronizado.');
+            }
+          } else {
+            setAutoSetupStatus('warning');
+            setAutoSetupNote(
+              'O site está operando normalmente com os dados locais. Alguns itens não puderam ser gravados automaticamente no Firestore.'
+            );
+          }
+        })
+        .catch(() => {
+          setAutoSetupStatus('warning');
+          setAutoSetupNote('Sincronização automática pendente — tente re-sincronizar em Senha & Segurança.');
+        });
+    } else if (auth.currentUser && autoSetupStatus === 'idle') {
+      setAutoSetupStatus('ready');
+      setAutoSetupNote('Banco de dados Firestore configurado e pronto.');
     }
   };
 
@@ -365,10 +433,124 @@ export function AdminPage({
   };
 
   const handleLogout = async () => {
+    autoSeededRef.current.clear();
     setAdminToken(null);
     setAuthenticated(false);
     await signOutFirebase().catch(() => {});
     onExitAdmin();
+  };
+
+  const handleChangeAdminPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPassError('');
+    setPassSuccess('');
+
+    if (!currPass) {
+      setPassError('Informe a senha atual para confirmar a alteração.');
+      return;
+    }
+    if (newPass.length < 6) {
+      setPassError('A nova senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (newPass !== confirmNewPass) {
+      setPassError('A confirmação da nova senha não confere.');
+      return;
+    }
+    if (newPass === currPass) {
+      setPassError('A nova senha deve ser diferente da senha atual.');
+      return;
+    }
+
+    setPassBusy(true);
+    try {
+      const hasFbPassword = isFirebasePasswordUser();
+      const hasServerToken = Boolean(getAdminToken());
+      let updatedFirebase = false;
+      let updatedServer = false;
+
+      if (hasFbPassword) {
+        const fbRes = await changeFirebaseAdminPassword(currPass, newPass);
+        if (!fbRes.ok) {
+          setPassError(fbRes.error || 'Erro ao atualizar a senha no Firebase.');
+          setPassBusy(false);
+          return;
+        }
+        updatedFirebase = true;
+      }
+
+      if (hasServerToken) {
+        try {
+          await apiChangePassword(currPass, newPass);
+          updatedServer = true;
+        } catch (srvErr) {
+          if (!updatedFirebase) {
+            setPassError(
+              srvErr instanceof Error ? srvErr.message : 'Erro ao atualizar a senha do painel.'
+            );
+            setPassBusy(false);
+            return;
+          }
+          // Non-fatal if Firebase Auth password was already updated (e.g., server fallback hash differs)
+        }
+      }
+
+      if (!updatedFirebase && !updatedServer) {
+        setPassError(
+          'Sua conta atual entrou via Google sem senha local. Entre com e-mail e senha para alterar a senha do painel.'
+        );
+        setPassBusy(false);
+        return;
+      }
+
+      setCurrPass('');
+      setNewPass('');
+      setConfirmNewPass('');
+      const msg =
+        updatedFirebase && updatedServer
+          ? 'Senha atualizada com sucesso no Firebase e no servidor!'
+          : updatedFirebase
+          ? 'Senha do painel atualizada com sucesso no Firebase Authentication!'
+          : 'Senha administrativa atualizada com sucesso no servidor!';
+      setPassSuccess(msg);
+      notify(msg);
+    } finally {
+      setPassBusy(false);
+    }
+  };
+
+  const handleForceResync = async () => {
+    if (!auth.currentUser) {
+      notifyError('Conecte sua conta Firebase abaixo para sincronizar o banco de dados.');
+      return;
+    }
+    setSyncBusy(true);
+    setAutoSetupStatus('running');
+    try {
+      const res = await forceResyncFirestore(
+        tenant,
+        properties.length > 0 ? properties : DEFAULT_PROPERTIES,
+        developments.length > 0 ? developments : DEFAULT_DEVELOPMENTS,
+        landingPages.length > 0 ? landingPages : DEFAULT_LANDING_PAGES
+      );
+      if (res.ok) {
+        setAutoSetupStatus('ready');
+        setAutoSetupNote(
+          `Sincronizado com sucesso (${res.propertiesSeeded} imóveis, ${res.developmentsSeeded} empreendimentos, ${res.landingPagesSeeded} páginas).`
+        );
+        await onDataChanged(tenant.tenantId);
+        notify('Banco de dados Firestore sincronizado com sucesso.');
+      } else {
+        setAutoSetupStatus('warning');
+        setAutoSetupNote('Alguns registros não puderam ser gravados no Firestore.');
+        notifyError(`Sincronização parcial: ${res.errors[0] || 'verifique as permissões.'}`);
+      }
+    } catch (err) {
+      setAutoSetupStatus('warning');
+      notifyError(err instanceof Error ? err.message : 'Erro ao sincronizar banco de dados.');
+    } finally {
+      setSyncBusy(false);
+    }
   };
 
   const handleSaveProperty = async (prop: Partial<Property>) => {
@@ -661,7 +843,7 @@ export function AdminPage({
     { id: 'landing-pages', label: 'Landing Pages', icon: Globe },
     { id: 'leads', label: 'Leads & Contatos', icon: Users },
     { id: 'config', label: 'Corretora & Temas', icon: Palette },
-    { id: 'security', label: 'Firebase & Segurança', icon: ShieldCheck },
+    { id: 'security', label: 'Senha & Segurança', icon: ShieldCheck },
   ];
 
   return (
@@ -2267,17 +2449,177 @@ export function AdminPage({
           </div>
         )}
 
-        {/* 8. SECURITY & FIREBASE */}
+        {/* 8. SECURITY, PASSWORD & AUTO-CONFIG */}
         {section === 'security' && (
           <div className="space-y-6 max-w-3xl">
             <h1 className="font-display text-3xl font-semibold">
-              Firebase, Segurança & Deploy Vercel
+              Senha do Painel &amp; Auto-Configuração
             </h1>
 
+            {/* Password Change Card (Primary) */}
+            <form
+              onSubmit={handleChangeAdminPassword}
+              className="bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-xl p-6 space-y-5 text-xs shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-[var(--accent-color)]/10 flex items-center justify-center text-[var(--accent-color)] shrink-0">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-xl font-semibold">
+                      Trocar Senha do Painel Admin
+                    </h2>
+                    <p className="text-[var(--ink-muted)] mt-0.5">
+                      Altera a senha de acesso{firebaseUserEmail ? ` de ${firebaseUserEmail}` : ''} diretamente no painel.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <label className="space-y-1.5 block">
+                  <span className="font-medium text-[var(--ink-primary)]">Senha atual</span>
+                  <div className="relative">
+                    <input
+                      type={showCurrPass ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      placeholder="Digite a senha atual"
+                      value={currPass}
+                      onChange={(e) => {
+                        setCurrPass(e.target.value);
+                        setPassError('');
+                        setPassSuccess('');
+                      }}
+                      className="w-full h-10 pl-3 pr-9 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]/30"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrPass((v) => !v)}
+                      aria-label="Mostrar ou ocultar senha atual"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    >
+                      {showCurrPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </label>
+
+                <label className="space-y-1.5 block">
+                  <span className="font-medium text-[var(--ink-primary)]">Nova senha</span>
+                  <div className="relative">
+                    <input
+                      type={showNewPass ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder="Mín. 6 caracteres"
+                      value={newPass}
+                      onChange={(e) => {
+                        setNewPass(e.target.value);
+                        setPassError('');
+                        setPassSuccess('');
+                      }}
+                      className="w-full h-10 pl-3 pr-9 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]/30"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPass((v) => !v)}
+                      aria-label="Mostrar ou ocultar nova senha"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    >
+                      {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </label>
+
+                <label className="space-y-1.5 block">
+                  <span className="font-medium text-[var(--ink-primary)]">Confirmar nova senha</span>
+                  <div className="relative">
+                    <input
+                      type={showConfirmPass ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder="Repita a nova senha"
+                      value={confirmNewPass}
+                      onChange={(e) => {
+                        setConfirmNewPass(e.target.value);
+                        setPassError('');
+                        setPassSuccess('');
+                      }}
+                      className="w-full h-10 pl-3 pr-9 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]/30"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPass((v) => !v)}
+                      aria-label="Mostrar ou ocultar confirmação de senha"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    >
+                      {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </label>
+              </div>
+
+              {passError && (
+                <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-red-700">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{passError}</span>
+                </div>
+              )}
+
+              {passSuccess && (
+                <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-emerald-800">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{passSuccess}</span>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span className="text-[var(--ink-muted)]">
+                  A nova senha passa a valer imediatamente no próximo login.
+                </span>
+                <button
+                  type="submit"
+                  disabled={passBusy}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-lg bg-[var(--accent-color)] text-[var(--accent-text)] hover:opacity-95 disabled:opacity-60 transition"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  {passBusy ? 'Atualizando senha...' : 'Salvar nova senha'}
+                </button>
+              </div>
+            </form>
+
+            {/* Automatic Database Configuration Card */}
             <div className="bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-xl p-6 space-y-4 text-xs">
-              <h2 className="font-display text-xl font-semibold">
-                Projeto Firebase Dedicado (Auto-configurado)
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-xl font-semibold">
+                      Banco de Dados Auto-Configurado
+                    </h2>
+                    <p className="text-[var(--ink-muted)] mt-0.5">
+                      O site e o Firestore se configuram e se preenchem automaticamente ao abrir o painel.
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold border ${
+                    autoSetupStatus === 'ready'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : autoSetupStatus === 'running'
+                      ? 'bg-blue-50 text-blue-800 border-blue-200'
+                      : autoSetupStatus === 'warning'
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-[var(--canvas-bg)] text-[var(--ink-muted)] border-[var(--border-color)]'
+                  }`}
+                >
+                  {autoSetupStatus === 'ready' && 'Ativo e sincronizado'}
+                  {autoSetupStatus === 'running' && 'Configurando automaticamente...'}
+                  {autoSetupStatus === 'warning' && 'Modo híbrido ativo'}
+                  {autoSetupStatus === 'idle' && 'Pronto para uso'}
+                </span>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-lg bg-[var(--canvas-bg)] border border-[var(--border-color)]">
                 <div>
                   <span className="text-[var(--ink-muted)] block">Project ID</span>
@@ -2288,66 +2630,36 @@ export function AdminPage({
                   <span className="font-mono-tabular font-semibold">{FIRESTORE_DATABASE_ID}</span>
                 </div>
               </div>
-              <p className="text-[var(--ink-muted)] leading-relaxed">
-                Status da sessão Firebase:{' '}
-                <strong>
-                  {firebaseUserEmail
-                    ? `Conectado (${firebaseUserEmail})`
-                    : 'Sessão administrativa via servidor ativa'}
-                </strong>
-                . Para sincronizar diretamente pelo Firebase Authentication com Google ou
-                habilitar e-mail/senha no console do projeto, utilize o botão abaixo.
-              </p>
-              <button
-                type="button"
-                onClick={handleGoogleSyncConnect}
-                className="px-4 py-2 text-xs font-medium rounded-lg bg-[var(--accent-color)] text-[var(--accent-text)]"
-              >
-                Conectar / Sincronizar com Google Firebase
-              </button>
-            </div>
 
-            <div className="bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-xl p-6 space-y-4 text-xs">
-              <div className="flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[var(--accent-color)]" />
-                <h2 className="font-display text-xl font-semibold">
-                  Alterar Senha Administrativa
-                </h2>
+              <p className="text-[var(--ink-muted)] leading-relaxed">
+                {autoSetupNote ||
+                  (firebaseUserEmail
+                    ? `Conectado automaticamente como ${firebaseUserEmail}.`
+                    : 'Sessão administrativa ativa com carregamento automático dos dados do site.')}
+              </p>
+
+              <div className="flex flex-wrap gap-2.5">
+                {auth.currentUser && (
+                  <button
+                    type="button"
+                    disabled={syncBusy}
+                    onClick={handleForceResync}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg border border-[var(--border-color)] bg-[var(--canvas-bg)] hover:bg-[var(--surface-bg)] disabled:opacity-60 transition"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${syncBusy ? 'animate-spin' : ''}`} />
+                    {syncBusy ? 'Sincronizando...' : 'Re-sincronizar banco agora'}
+                  </button>
+                )}
+                {!firebaseUserEmail && (
+                  <button
+                    type="button"
+                    onClick={handleGoogleSyncConnect}
+                    className="px-4 py-2 text-xs font-medium rounded-lg bg-[var(--accent-color)] text-[var(--accent-text)]"
+                  >
+                    Conectar / Sincronizar com Google Firebase
+                  </button>
+                )}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="password"
-                  placeholder="Senha atual"
-                  value={currPass}
-                  onChange={(e) => setCurrPass(e.target.value)}
-                  className="h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
-                />
-                <input
-                  type="password"
-                  placeholder="Nova senha (mín. 6 caracteres)"
-                  value={newPass}
-                  onChange={(e) => setNewPass(e.target.value)}
-                  className="h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await apiChangePassword(currPass, newPass);
-                    setCurrPass('');
-                    setNewPass('');
-                    notify('Senha administrativa atualizada com sucesso.');
-                  } catch (err) {
-                    notifyError(
-                      err instanceof Error ? err.message : 'Erro ao alterar senha.'
-                    );
-                  }
-                }}
-                className="px-4 py-2 rounded-lg border border-[var(--border-color)] font-medium hover:bg-[var(--canvas-bg)]"
-              >
-                Atualizar senha
-              </button>
             </div>
           </div>
         )}
