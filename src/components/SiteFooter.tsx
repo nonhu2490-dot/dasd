@@ -149,10 +149,10 @@ export function SiteFooter({
             <li>
               <button
                 type="button"
-                onClick={() => filterAndGo({ maxPrice: 300000 })}
+                onClick={() => filterAndGo({ maxPrice: 600000 })}
                 className="hover:text-[#F58220] transition-colors cursor-pointer"
               >
-                Minha Casa Minha Vida
+                Minha Casa Minha Vida (até R$ 600 mil)
               </button>
             </li>
             <li>

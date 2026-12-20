@@ -30,7 +30,7 @@ function resolveSimpleLocalReply(
     return `No Setor Noroeste temos a Cobertura Duplex SQNW 106 (613 m², 4 suítes, 6 vagas, vista Parque Burle Marx — R$ 9.500.000), o Demartini Noroeste (Apto 609 com 2 vagas soltas) e o lançamento Moment Noroeste.`;
   }
   if (q.includes('mcmv') || q.includes('minha casa') || q.includes('samambaia') || q.includes('ceil')) {
-    return `Sim! Temos o Edifício Viseu em Samambaia (1 quarto em frente ao Metrô Furnas, Minha Casa Minha Vida) e o Residencial Vitta em Ceilândia (QNM 29, ao lado do CAD-DF), ambos com parcelas facilitadas.`;
+    return `Sim! No Minha Casa Minha Vida (imóveis até R$ 600 mil) temos opções como o Edifício Viseu em Samambaia (em frente ao Metrô Furnas), Residencial Vitta em Ceilândia (QNM 29, ao lado do CAD-DF), Vento Serrano em Sobradinho e Venice Park, com condições facilitadas.`;
   }
   if (q.includes('venice') || q.includes('72')) {
     return `No Venice Park temos unidades prontas para morar com plano direto em 72x! Apto 205 D (42,05 m², 2 varandas) por R$ 591.000 e Apto 522 E (34,5 m² com marcenaria) por R$ 513.000.`;

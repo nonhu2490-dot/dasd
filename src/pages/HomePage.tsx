@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   Building2,
-  Calculator,
+  CalendarCheck2,
   CheckCircle2,
   Crown,
   Heart,
@@ -89,12 +89,6 @@ export function HomePage({
   // Regions section view toggle (Classic DFimóveis List vs Interactive SVG Map)
   const [regionView, setRegionView] = useState<'lista' | 'mapa'>('lista');
 
-  // Interactive Financial Planner State (Banco/MCMV vs Plano Direto 72x)
-  const [simMode, setSimMode] = useState<'financiamento' | 'direto72'>('financiamento');
-  const [simValue, setSimValue] = useState(591000);
-  const [simDownPct, setSimDownPct] = useState(20);
-  const [simYears, setSimYears] = useState(30);
-
   useEffect(() => {
     try {
       window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
@@ -135,7 +129,7 @@ export function HomePage({
     let queryTerm = keyword.trim();
     let effectiveMax = maxPrice;
     if (searchTab === 'mcmv' && !queryTerm && effectiveMax === 0) {
-      effectiveMax = 300000;
+      effectiveMax = 600000;
     }
     if (searchTab === 'pronto' && !queryTerm) {
       queryTerm = 'pronto';
@@ -162,21 +156,6 @@ export function HomePage({
       onNavigate('/imoveis');
     }
   };
-
-  // Calculations
-  const financedAmount = simValue * (1 - simDownPct / 100);
-  const monthlyRate = 0.0085;
-  const totalMonths = simYears * 12;
-  const estimatedInstallment =
-    totalMonths > 0
-      ? (financedAmount * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -totalMonths))
-      : 0;
-
-  const sinalTotal = simValue * 0.24;
-  const semestraisTotal = simValue * 0.18;
-  const saldoMensal = simValue - sinalTotal - semestraisTotal;
-  const parcelaMensal72 = saldoMensal / 72;
-  const parcelaSemestral12 = semestraisTotal / 12;
 
   const whatsappUrl = buildWhatsAppLink(
     tenant.whatsapp,
@@ -414,19 +393,19 @@ export function HomePage({
                 },
               },
               {
-                label: 'MCMV / Até 300 mil',
+                label: 'MCMV / Até 600 mil',
                 icon: Home,
                 action: () => {
-                  onQuickSearch({ maxPrice: 300000 });
+                  onQuickSearch({ maxPrice: 600000 });
                   onNavigate('/imoveis');
                 },
               },
               {
                 label: 'Plano Direto 72x',
-                icon: Calculator,
+                icon: CalendarCheck2,
                 action: () => {
-                  setSimMode('direto72');
-                  document.getElementById('simulador')?.scrollIntoView({ behavior: 'smooth' });
+                  onQuickSearch({ query: '72' });
+                  onNavigate('/imoveis');
                 },
               },
             ].map((cat) => {
@@ -719,187 +698,41 @@ export function HomePage({
         </div>
       </section>
 
-      {/* 6. SIMULADOR DE FINANCIAMENTO / 72x + CREDIBILIDADE IMÓVEL ICI */}
-      <section
-        id="simulador"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
-      >
-        {/* Left: Simulador DF */}
-        <div className="lg:col-span-5 bg-white border border-[#DCE3EC] rounded-lg p-6 space-y-5 shadow-[0_1px_4px_rgba(0,47,95,0.06)] flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[#E6ECF3] pb-3">
-              <div className="flex items-center gap-2">
-                <Calculator className="w-5 h-5 text-[#F58220]" />
-                <h2 className="font-display text-lg font-extrabold text-[#1A2B44]">
-                  Simulador de Financiamento
-                </h2>
-              </div>
-              <div className="flex p-0.5 bg-[#F4F6F9] border border-[#DCE3EC] rounded-md text-xs">
-                <button
-                  type="button"
-                  onClick={() => setSimMode('financiamento')}
-                  className={`px-2.5 py-1 rounded font-bold transition-colors cursor-pointer ${
-                    simMode === 'financiamento'
-                      ? 'bg-[#004488] text-white'
-                      : 'text-[#52657E]'
-                  }`}
-                >
-                  Banco
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSimMode('direto72')}
-                  className={`px-2.5 py-1 rounded font-bold transition-colors cursor-pointer ${
-                    simMode === 'direto72'
-                      ? 'bg-[#004488] text-white'
-                      : 'text-[#52657E]'
-                  }`}
-                >
-                  Direto 72x
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              <label className="block space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-[#52657E] font-semibold">Valor do imóvel</span>
-                  <span className="font-mono-tabular font-bold text-[#1A2B44]">
-                    {formatBRL(simValue)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={220000}
-                  max={3000000}
-                  step={15000}
-                  value={simValue}
-                  onChange={(e) => setSimValue(Number(e.target.value))}
-                  className="w-full accent-[#004488]"
+      {/* 6. CREDIBILIDADE & CANAIS OFICIAIS IMÓVEL ICI */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="bg-white border border-[#DCE3EC] rounded-lg p-6 sm:p-8 shadow-[0_1px_4px_rgba(0,47,95,0.06)] flex flex-col justify-between gap-6">
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6ECF3] pb-5">
+              <div className="flex items-center gap-3.5">
+                <BrandLogo
+                  src={tenant.logoUrl}
+                  alt={tenant.companyName}
+                  className="h-14 w-14 rounded-lg border border-[#DCE3EC]"
                 />
-              </label>
-
-              {simMode === 'financiamento' ? (
-                <>
-                  <label className="block space-y-1.5">
-                    <div className="flex justify-between">
-                      <span className="text-[#52657E] font-semibold">
-                        Entrada ({simDownPct}%)
-                      </span>
-                      <span className="font-mono-tabular font-bold text-[#1A2B44]">
-                        {formatBRL((simValue * simDownPct) / 100)}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={10}
-                      max={60}
-                      step={5}
-                      value={simDownPct}
-                      onChange={(e) => setSimDownPct(Number(e.target.value))}
-                      className="w-full accent-[#004488]"
-                    />
-                  </label>
-
-                  <label className="block space-y-1.5">
-                    <div className="flex justify-between">
-                      <span className="text-[#52657E] font-semibold">Prazo</span>
-                      <span className="font-mono-tabular font-bold text-[#1A2B44]">
-                        {simYears} anos
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={5}
-                      max={35}
-                      step={5}
-                      value={simYears}
-                      onChange={(e) => setSimYears(Number(e.target.value))}
-                      className="w-full accent-[#004488]"
-                    />
-                  </label>
-
-                  <div className="pt-3 border-t border-[#E6ECF3] flex items-baseline justify-between">
-                    <span className="text-[#52657E] font-semibold">Parcela estimada</span>
-                    <span className="font-mono-tabular text-2xl font-extrabold text-[#004488]">
-                      {formatBRL(Math.round(estimatedInstallment))}
-                      <span className="text-xs font-medium text-[#52657E]">/mês</span>
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <div className="bg-[#F4F6F9] border border-[#DCE3EC] rounded-lg p-3.5 space-y-2 tabular-nums">
-                  <div className="flex justify-between">
-                    <span className="text-[#52657E]">Sinal (24% em 2x)</span>
-                    <span className="font-bold text-[#1A2B44]">
-                      {formatBRL(Math.round(sinalTotal))}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#52657E]">72x mensais estimadas</span>
-                    <span className="font-extrabold text-[#004488]">
-                      {formatBRL(Math.round(parcelaMensal72))}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#52657E]">12x semestrais</span>
-                    <span className="font-bold text-[#1A2B44]">
-                      {formatBRL(Math.round(parcelaSemestral12))}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#52657E] pt-1">
-                    Simulação inspirada nos planos diretos Venice Park / Demartini. Valores
-                    sujeitos à tabela vigente.
+                <div>
+                  <h2 className="font-display text-2xl font-extrabold text-[#1A2B44]">
+                    <span className="text-[#004488]">Imóvel</span>
+                    <span className="text-[#F58220]">Ici</span> — Imóvel Aqui
+                  </h2>
+                  <p className="text-xs font-bold text-[#52657E]">
+                    {tenant.slogan} · {tenant.creci} · Brasília - DF
                   </p>
                 </div>
-              )}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              onQuickSearch({
-                transactionType: 'venda',
-                maxPrice: simValue + 100000,
-              });
-              onNavigate('/imoveis');
-            }}
-            className="btn-shimmer w-full h-10 text-xs font-bold rounded-md bg-[#F58220] text-white hover:bg-[#DE6F10] transition-colors cursor-pointer"
-          >
-            Buscar imóveis até {formatBRL(simValue + 100000)}
-          </button>
-        </div>
-
-        {/* Right: Credenciada Quadraimob & Official Info */}
-        <div className="lg:col-span-7 bg-white border border-[#DCE3EC] rounded-lg p-6 shadow-[0_1px_4px_rgba(0,47,95,0.06)] flex flex-col justify-between gap-6">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3.5 border-b border-[#E6ECF3] pb-4">
-              <BrandLogo
-                src={tenant.logoUrl}
-                alt={tenant.companyName}
-                className="h-14 w-14 rounded-lg border border-[#DCE3EC]"
-              />
-              <div>
-                <h2 className="font-display text-2xl font-extrabold text-[#1A2B44]">
-                  <span className="text-[#004488]">Imóvel</span>
-                  <span className="text-[#F58220]">Ici</span> — Imóvel Aqui
-                </h2>
-                <p className="text-xs font-bold text-[#52657E]">
-                  {tenant.slogan} · {tenant.creci} · Brasília - DF
-                </p>
               </div>
+              <p className="text-xs font-semibold text-[#004488] tabular-nums">
+                {publishedProps.length} imóveis ativos · {tenant.regions.length} regiões do DF
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 {
                   title: 'Credenciada Quadraimob',
                   body: 'Acesso direto a tabelas de construtoras e unidades exclusivas em Brasília.',
                 },
                 {
-                  title: 'Do MCMV ao Alto Padrão',
-                  body: 'De 1 quarto em frente ao metrô em Samambaia a coberturas no Setor Noroeste.',
+                  title: 'MCMV até R$ 600 mil',
+                  body: 'Opções enquadradas no Minha Casa Minha Vida e imóveis de alto padrão no DF.',
                 },
                 {
                   title: 'Planos Facilitados em até 72x',
