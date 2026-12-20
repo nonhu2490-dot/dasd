@@ -27,7 +27,7 @@ export class ErrorBoundary extends React.Component<
         <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--canvas-bg)] text-[var(--ink-primary)]">
           <div className="max-w-lg w-full bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-xl p-8 space-y-4">
             <p className="text-xs uppercase tracking-widest text-[var(--ink-muted)]">
-              Imóvel Ici · @imovel_ici · Brasília - DF
+              Imóvelici · @imovel_ici · Brasília - DF
             </p>
             <h1 className="font-display text-3xl font-semibold">
               Não foi possível carregar esta visualização

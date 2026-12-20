@@ -254,7 +254,7 @@ export async function handleAiApiRequest(
           parts: [
             imagePart,
             {
-              text: `Você é um diretor de fotografia arquitetônica e consultor da Imóvel Ici (@imovel_ici, Credenciada Quadraimob, Brasília - DF). Analise esta foto do imóvel (${propertyContext}) e retorne diagnóstico técnico, recomendações de staging/enquadramento e parâmetros ideais de melhoria visual (brightness entre 0.95 e 1.18, contrast entre 1.0 e 1.22, saturate entre 0.95 e 1.2, warmth entre -10 e 15, sharpness entre 0 e 1).`,
+              text: `Você é um diretor de fotografia arquitetônica e consultor da Imóvelici (@imovel_ici, Credenciada Quadraimob, Brasília - DF). Analise esta foto do imóvel (${propertyContext}) e retorne diagnóstico técnico, recomendações de staging/enquadramento e parâmetros ideais de melhoria visual (brightness entre 0.95 e 1.18, contrast entre 1.0 e 1.22, saturate entre 0.95 e 1.2, warmth entre -10 e 15, sharpness entre 0 e 1).`,
             },
           ],
         },
@@ -311,7 +311,7 @@ export async function handleAiApiRequest(
       }
       const { ai, Type } = await getGenAIClient();
       const response = await generateContentResilient(ai, {
-        contents: `Crie um roteiro cinematográfico de apresentação imobiliária para a Imóvel Ici — Imóvel Aqui (@imovel_ici, Credenciada Quadraimob, Brasília - DF).
+        contents: `Crie um roteiro cinematográfico de apresentação imobiliária para a Imóvelici (@imovel_ici, Credenciada Quadraimob, Brasília - DF).
 Imóvel: ${property.title}
 Bairro: ${property.neighborhood}, Brasília - DF (${property.regionHighlight || ''})
 Tipo: ${property.propertyType} | Transação: ${property.transactionType}
@@ -377,7 +377,7 @@ Gere um título de vídeo, gancho inicial, clima musical e de 3 a 4 cenas curtas
         if (part) imageParts.push(part);
       }
       imageParts.push({
-        text: `Crie os dados completos de Visita Virtual nas 3 modalidades (Panorâmico 360°, História Guiada e Explorador de Hotspots) para o imóvel "${property.title}" em ${property.neighborhood}, Brasília - DF, da Imóvel Ici (@imovel_ici).
+        text: `Crie os dados completos de Visita Virtual nas 3 modalidades (Panorâmico 360°, História Guiada e Explorador de Hotspots) para o imóvel "${property.title}" em ${property.neighborhood}, Brasília - DF, da Imóvelici (@imovel_ici).
 Posicione de 3 a 4 hotspots com coordenadas percentuais x (15 a 85) e y (20 a 80), roomLabel curto, título e descrição realística dos ambientes e localização em Brasília - DF.`,
       });
 
@@ -449,7 +449,7 @@ Posicione de 3 a 4 hotspots com coordenadas percentuais x (15 a 85) e y (20 a 80
       }
       const { ai, Type } = await getGenAIClient();
       const response = await generateContentResilient(ai, {
-        contents: `Escreva textos comerciais profissionais e sem clichês exagerados para a Imóvel Ici — Imóvel Aqui (@imovel_ici), credenciada Quadraimob, focada em oportunidades reais de venda e lançamentos em Brasília - DF.
+        contents: `Escreva textos comerciais profissionais e sem clichês exagerados para a Imóvelici (@imovel_ici), credenciada Quadraimob, focada em oportunidades reais de venda e lançamentos em Brasília - DF.
 Dados do imóvel:
 Título: ${property.title}
 Tipo: ${property.propertyType} | Finalidade: ${property.transactionType}

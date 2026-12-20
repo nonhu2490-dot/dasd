@@ -59,7 +59,7 @@ export function SiteHeader({ tenant, currentPath, onNavigate }: SiteHeaderProps)
           />
           <span className="font-display text-xl font-extrabold tracking-tight whitespace-nowrap shrink-0">
             <span className="text-[#004488]">Imóvel</span>
-            <span className="text-[#F58220]">Ici</span>
+            <span className="text-[#F58220]">ici</span>
           </span>
         </button>
 

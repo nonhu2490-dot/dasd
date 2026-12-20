@@ -45,7 +45,7 @@ export function SiteFooter({
             <div>
               <p className="font-display text-2xl font-extrabold leading-tight">
                 <span className="text-white">Imóvel</span>
-                <span className="text-[#F58220]">Ici</span>
+                <span className="text-[#F58220]">ici</span>
               </p>
               <p className="text-xs text-slate-300 font-medium">
                 {tenant.slogan} · {tenant.creci}
@@ -188,7 +188,7 @@ export function SiteFooter({
                 onClick={() => onNavigate('/sobre')}
                 className="hover:text-[#F58220] transition-colors cursor-pointer"
               >
-                Quem somos — Imóvel Ici
+                Quem somos — Imóvelici
               </button>
             </li>
             {landingPages

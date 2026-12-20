@@ -106,7 +106,7 @@ export const ASSISTANT_AVATAR_IMAGE = '/src/assets/images/assistant_sofia_portra
 
 export const DEFAULT_TENANT_CONFIG: TenantConfig = {
   tenantId: DEFAULT_TENANT_ID,
-  companyName: 'Imóvel Ici — Imóvel Aqui',
+  companyName: 'Imóvelici',
   slogan: 'Seu imóvel, no lugar certo!',
   creci: 'Credenciada Quadraimob',
   city: 'Brasília - DF',
@@ -132,16 +132,16 @@ export const DEFAULT_TENANT_CONFIG: TenantConfig = {
   heroHeadline: 'Seu imóvel, no lugar certo em Brasília e no DF',
   heroSubheadline:
     'Vendas de imóveis prontos para morar, lançamentos na planta, coberturas exclusivas e condições facilitadas em todo o Distrito Federal — Credenciada Quadraimob.',
-  aboutTitle: 'Imóvel Aqui (@imovel_ici) · Especialista em vendas no Distrito Federal',
+  aboutTitle: 'Imóvelici (@imovel_ici) · Especialista em vendas no Distrito Federal',
   aboutText:
-    'A Imóvel Ici / Imóvel Aqui atua como credenciada Quadraimob conectando compradores e investidores às melhores oportunidades do Distrito Federal.\n\nTrabalhamos com empreendimentos prontos para morar, lançamentos e pré-lançamentos nas principais regiões administrativas: Setor Noroeste, Guará II, Park Sul, Sobradinho, Samambaia (incluindo opções Minha Casa Minha Vida em frente ao metrô), Ceilândia e Taguatinga.\n\nAtendimento ágil e consultivo direto pelo WhatsApp (61) 98448-1401, Instagram @imovel_ici e YouTube oficial.',
+    'A Imóvelici atua como credenciada Quadraimob conectando compradores e investidores às melhores oportunidades do Distrito Federal.\n\nTrabalhamos com empreendimentos prontos para morar, lançamentos e pré-lançamentos nas principais regiões administrativas: Setor Noroeste, Guará II, Park Sul, Sobradinho, Samambaia (incluindo opções Minha Casa Minha Vida em frente ao metrô), Ceilândia e Taguatinga.\n\nAtendimento ágil e consultivo direto pelo WhatsApp (61) 98448-1401, Instagram @imovel_ici e YouTube oficial.',
   logoUrl: OFFICIAL_LOGO_URL,
   faviconUrl: OFFICIAL_LOGO_URL,
   themePreset: 'imobiliario-contemporaneo',
   themeTokens: THEME_PRESETS['imobiliario-contemporaneo'].tokens,
-  seoTitle: 'Imóvel Ici — Imóvel Aqui | Vendas de Imóveis em Brasília e DF',
+  seoTitle: 'Imóvelici | Vendas de Imóveis em Brasília e DF',
   seoDescription:
-    'Portal imobiliário Imóvel Ici (@imovel_ici), credenciada Quadraimob. Coberturas, apartamentos prontos para morar, lançamentos e MCMV em Brasília - DF. WhatsApp: (61) 98448-1401.',
+    'Portal imobiliário Imóvelici (@imovel_ici), credenciada Quadraimob. Coberturas, apartamentos prontos para morar, lançamentos e MCMV em Brasília - DF. WhatsApp: (61) 98448-1401.',
   assistantName: 'Clara',
   assistantRole: 'Consultora Virtual DF',
   assistantAvatarUrl: ASSISTANT_AVATAR_IMAGE,
@@ -707,13 +707,13 @@ export const DEFAULT_LANDING_PAGES: LandingPage[] = [
     title: 'Apartamentos e Coberturas no Noroeste',
     headline: 'Alto padrão e vista para o Parque Burle Marx no Noroeste',
     subheadline:
-      'Cobertura duplex SQNW 106, Demartini Noroeste e Moment Noroeste com atendimento exclusivo Imóvel Ici.',
+      'Cobertura duplex SQNW 106, Demartini Noroeste e Moment Noroeste com atendimento exclusivo Imóvelici.',
     heroImage: COBERTURA_NOROESTE_IMAGE,
     ctaLabel: 'Solicitar tabela Noroeste',
     targetRegion: 'Noroeste',
     propertyFilterType: 'apartamento',
     bodyText:
-      'O Setor Noroeste concentra os empreendimentos mais desejados de Brasília, unindo sustentabilidade, arquitetura contemporânea e proximidade ao Parque Burle Marx. Fale com a Imóvel Ici (@imovel_ici) pelo WhatsApp (61) 98448-1401.',
+      'O Setor Noroeste concentra os empreendimentos mais desejados de Brasília, unindo sustentabilidade, arquitetura contemporânea e proximidade ao Parque Burle Marx. Fale com a Imóvelici (@imovel_ici) pelo WhatsApp (61) 98448-1401.',
     published: true,
     ownerId: 'system-seed',
     createdAt: nowIso,

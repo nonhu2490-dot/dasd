@@ -103,7 +103,7 @@ var QUATTRE_SOBRADINHO_IMAGE = "/src/assets/images/prop_quattre_sobradinho_17977
 var ASSISTANT_AVATAR_IMAGE = "/src/assets/images/assistant_sofia_portrait_1795782604601.jpg";
 var DEFAULT_TENANT_CONFIG = {
   tenantId: DEFAULT_TENANT_ID,
-  companyName: "Im\xF3vel Ici \u2014 Im\xF3vel Aqui",
+  companyName: "Im\xF3velici",
   slogan: "Seu im\xF3vel, no lugar certo!",
   creci: "Credenciada Quadraimob",
   city: "Bras\xEDlia - DF",
@@ -128,14 +128,14 @@ var DEFAULT_TENANT_CONFIG = {
   domain: "",
   heroHeadline: "Seu im\xF3vel, no lugar certo em Bras\xEDlia e no DF",
   heroSubheadline: "Vendas de im\xF3veis prontos para morar, lan\xE7amentos na planta, coberturas exclusivas e condi\xE7\xF5es facilitadas em todo o Distrito Federal \u2014 Credenciada Quadraimob.",
-  aboutTitle: "Im\xF3vel Aqui (@imovel_ici) \xB7 Especialista em vendas no Distrito Federal",
-  aboutText: "A Im\xF3vel Ici / Im\xF3vel Aqui atua como credenciada Quadraimob conectando compradores e investidores \xE0s melhores oportunidades do Distrito Federal.\n\nTrabalhamos com empreendimentos prontos para morar, lan\xE7amentos e pr\xE9-lan\xE7amentos nas principais regi\xF5es administrativas: Setor Noroeste, Guar\xE1 II, Park Sul, Sobradinho, Samambaia (incluindo op\xE7\xF5es Minha Casa Minha Vida em frente ao metr\xF4), Ceil\xE2ndia e Taguatinga.\n\nAtendimento \xE1gil e consultivo direto pelo WhatsApp (61) 98448-1401, Instagram @imovel_ici e YouTube oficial.",
+  aboutTitle: "Im\xF3velici (@imovel_ici) \xB7 Especialista em vendas no Distrito Federal",
+  aboutText: "A Im\xF3velici atua como credenciada Quadraimob conectando compradores e investidores \xE0s melhores oportunidades do Distrito Federal.\n\nTrabalhamos com empreendimentos prontos para morar, lan\xE7amentos e pr\xE9-lan\xE7amentos nas principais regi\xF5es administrativas: Setor Noroeste, Guar\xE1 II, Park Sul, Sobradinho, Samambaia (incluindo op\xE7\xF5es Minha Casa Minha Vida em frente ao metr\xF4), Ceil\xE2ndia e Taguatinga.\n\nAtendimento \xE1gil e consultivo direto pelo WhatsApp (61) 98448-1401, Instagram @imovel_ici e YouTube oficial.",
   logoUrl: OFFICIAL_LOGO_URL,
   faviconUrl: OFFICIAL_LOGO_URL,
   themePreset: "imobiliario-contemporaneo",
   themeTokens: THEME_PRESETS["imobiliario-contemporaneo"].tokens,
-  seoTitle: "Im\xF3vel Ici \u2014 Im\xF3vel Aqui | Vendas de Im\xF3veis em Bras\xEDlia e DF",
-  seoDescription: "Portal imobili\xE1rio Im\xF3vel Ici (@imovel_ici), credenciada Quadraimob. Coberturas, apartamentos prontos para morar, lan\xE7amentos e MCMV em Bras\xEDlia - DF. WhatsApp: (61) 98448-1401.",
+  seoTitle: "Im\xF3velici | Vendas de Im\xF3veis em Bras\xEDlia e DF",
+  seoDescription: "Portal imobili\xE1rio Im\xF3velici (@imovel_ici), credenciada Quadraimob. Coberturas, apartamentos prontos para morar, lan\xE7amentos e MCMV em Bras\xEDlia - DF. WhatsApp: (61) 98448-1401.",
   assistantName: "Clara",
   assistantRole: "Consultora Virtual DF",
   assistantAvatarUrl: ASSISTANT_AVATAR_IMAGE,
@@ -680,12 +680,12 @@ var DEFAULT_LANDING_PAGES = [
     slug: "imoveis-setor-noroeste-brasilia",
     title: "Apartamentos e Coberturas no Noroeste",
     headline: "Alto padr\xE3o e vista para o Parque Burle Marx no Noroeste",
-    subheadline: "Cobertura duplex SQNW 106, Demartini Noroeste e Moment Noroeste com atendimento exclusivo Im\xF3vel Ici.",
+    subheadline: "Cobertura duplex SQNW 106, Demartini Noroeste e Moment Noroeste com atendimento exclusivo Im\xF3velici.",
     heroImage: COBERTURA_NOROESTE_IMAGE,
     ctaLabel: "Solicitar tabela Noroeste",
     targetRegion: "Noroeste",
     propertyFilterType: "apartamento",
-    bodyText: "O Setor Noroeste concentra os empreendimentos mais desejados de Bras\xEDlia, unindo sustentabilidade, arquitetura contempor\xE2nea e proximidade ao Parque Burle Marx. Fale com a Im\xF3vel Ici (@imovel_ici) pelo WhatsApp (61) 98448-1401.",
+    bodyText: "O Setor Noroeste concentra os empreendimentos mais desejados de Bras\xEDlia, unindo sustentabilidade, arquitetura contempor\xE2nea e proximidade ao Parque Burle Marx. Fale com a Im\xF3velici (@imovel_ici) pelo WhatsApp (61) 98448-1401.",
     published: true,
     ownerId: "system-seed",
     createdAt: nowIso,
@@ -1710,7 +1710,7 @@ async function handleAiApiRequest(req, res) {
           parts: [
             imagePart,
             {
-              text: `Voc\xEA \xE9 um diretor de fotografia arquitet\xF4nica e consultor da Im\xF3vel Ici (@imovel_ici, Credenciada Quadraimob, Bras\xEDlia - DF). Analise esta foto do im\xF3vel (${propertyContext}) e retorne diagn\xF3stico t\xE9cnico, recomenda\xE7\xF5es de staging/enquadramento e par\xE2metros ideais de melhoria visual (brightness entre 0.95 e 1.18, contrast entre 1.0 e 1.22, saturate entre 0.95 e 1.2, warmth entre -10 e 15, sharpness entre 0 e 1).`
+              text: `Voc\xEA \xE9 um diretor de fotografia arquitet\xF4nica e consultor da Im\xF3velici (@imovel_ici, Credenciada Quadraimob, Bras\xEDlia - DF). Analise esta foto do im\xF3vel (${propertyContext}) e retorne diagn\xF3stico t\xE9cnico, recomenda\xE7\xF5es de staging/enquadramento e par\xE2metros ideais de melhoria visual (brightness entre 0.95 e 1.18, contrast entre 1.0 e 1.22, saturate entre 0.95 e 1.2, warmth entre -10 e 15, sharpness entre 0 e 1).`
             }
           ]
         },
@@ -1766,7 +1766,7 @@ async function handleAiApiRequest(req, res) {
       }
       const { ai, Type } = await getGenAIClient();
       const response = await generateContentResilient(ai, {
-        contents: `Crie um roteiro cinematogr\xE1fico de apresenta\xE7\xE3o imobili\xE1ria para a Im\xF3vel Ici \u2014 Im\xF3vel Aqui (@imovel_ici, Credenciada Quadraimob, Bras\xEDlia - DF).
+        contents: `Crie um roteiro cinematogr\xE1fico de apresenta\xE7\xE3o imobili\xE1ria para a Im\xF3velici (@imovel_ici, Credenciada Quadraimob, Bras\xEDlia - DF).
 Im\xF3vel: ${property.title}
 Bairro: ${property.neighborhood}, Bras\xEDlia - DF (${property.regionHighlight || ""})
 Tipo: ${property.propertyType} | Transa\xE7\xE3o: ${property.transactionType}
@@ -1829,7 +1829,7 @@ Gere um t\xEDtulo de v\xEDdeo, gancho inicial, clima musical e de 3 a 4 cenas cu
         if (part) imageParts.push(part);
       }
       imageParts.push({
-        text: `Crie os dados completos de Visita Virtual nas 3 modalidades (Panor\xE2mico 360\xB0, Hist\xF3ria Guiada e Explorador de Hotspots) para o im\xF3vel "${property.title}" em ${property.neighborhood}, Bras\xEDlia - DF, da Im\xF3vel Ici (@imovel_ici).
+        text: `Crie os dados completos de Visita Virtual nas 3 modalidades (Panor\xE2mico 360\xB0, Hist\xF3ria Guiada e Explorador de Hotspots) para o im\xF3vel "${property.title}" em ${property.neighborhood}, Bras\xEDlia - DF, da Im\xF3velici (@imovel_ici).
 Posicione de 3 a 4 hotspots com coordenadas percentuais x (15 a 85) e y (20 a 80), roomLabel curto, t\xEDtulo e descri\xE7\xE3o real\xEDstica dos ambientes e localiza\xE7\xE3o em Bras\xEDlia - DF.`
       });
       const response = await generateContentResilient(ai, {
@@ -1899,7 +1899,7 @@ Posicione de 3 a 4 hotspots com coordenadas percentuais x (15 a 85) e y (20 a 80
       }
       const { ai, Type } = await getGenAIClient();
       const response = await generateContentResilient(ai, {
-        contents: `Escreva textos comerciais profissionais e sem clich\xEAs exagerados para a Im\xF3vel Ici \u2014 Im\xF3vel Aqui (@imovel_ici), credenciada Quadraimob, focada em oportunidades reais de venda e lan\xE7amentos em Bras\xEDlia - DF.
+        contents: `Escreva textos comerciais profissionais e sem clich\xEAs exagerados para a Im\xF3velici (@imovel_ici), credenciada Quadraimob, focada em oportunidades reais de venda e lan\xE7amentos em Bras\xEDlia - DF.
 Dados do im\xF3vel:
 T\xEDtulo: ${property.title}
 Tipo: ${property.propertyType} | Finalidade: ${property.transactionType}

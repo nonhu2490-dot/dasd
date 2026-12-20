@@ -161,8 +161,26 @@ export default function App() {
         const serverData = serverRes.status === 'fulfilled' ? serverRes.value : null;
         const fsData = fsRes.status === 'fulfilled' ? fsRes.value : null;
 
-        const nextTenant =
+        const normalizeBrand = (val?: string) =>
+          val
+            ? val
+                .replace(/Imóvel\s*Ici\s*[—–/-]\s*Imóvel\s*Aqui/gi, 'Imóvelici')
+                .replace(/Imóvel\s*Ici/gi, 'Imóvelici')
+                .replace(/Imovel\s*Ici/gi, 'Imóvelici')
+                .replace(/Imóvel\s*Aqui/gi, 'Imóvelici')
+                .replace(/Imovel\s*Aqui/gi, 'Imóvelici')
+            : '';
+
+        const rawTenant =
           fsData?.tenant || serverData?.tenant || DEFAULT_TENANT_CONFIG;
+        const nextTenant: TenantConfig = {
+          ...rawTenant,
+          companyName: normalizeBrand(rawTenant.companyName) || 'Imóvelici',
+          aboutTitle: normalizeBrand(rawTenant.aboutTitle),
+          aboutText: normalizeBrand(rawTenant.aboutText),
+          seoTitle: normalizeBrand(rawTenant.seoTitle),
+          seoDescription: normalizeBrand(rawTenant.seoDescription),
+        };
         setTenant(nextTenant);
         applyThemeTokens(nextTenant);
 

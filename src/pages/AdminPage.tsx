@@ -736,7 +736,7 @@ export function AdminPage({
               />
             </div>
             <p className="text-xs uppercase tracking-widest text-[var(--ink-muted)] pt-1">
-              Imóvel Ici · Credenciada Quadraimob
+              Imóvelici · Credenciada Quadraimob
             </p>
             <h1 className="font-display text-3xl font-semibold">
               Painel Administrativo
@@ -857,7 +857,7 @@ export function AdminPage({
               alt={tenant.companyName}
               className="h-20 w-auto"
             />
-            <p className="font-display text-lg font-semibold leading-tight">Imóvel Ici</p>
+            <p className="font-display text-lg font-semibold leading-tight">Imóvelici</p>
             <p className="text-xs text-[var(--ink-muted)] truncate">
               Tenant: {tenant.tenantId}
             </p>

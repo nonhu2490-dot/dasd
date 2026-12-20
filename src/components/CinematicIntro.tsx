@@ -54,7 +54,7 @@ export function CinematicIntro({ tenant, onComplete }: CinematicIntroProps) {
       transition={{ duration: exiting ? 0.62 : 0.3, ease: [0.16, 1, 0.3, 1] }}
       className="fixed inset-0 z-[100] bg-[#041122] text-white overflow-hidden select-none flex items-center justify-center"
       role="presentation"
-      aria-label="Abertura cinematográfica Imóvel Ici"
+      aria-label="Abertura cinematográfica Imóvelici"
     >
       {/* 1. Full-bleed realistic Brasília architectural panorama with slow Ken Burns zoom */}
       <motion.div
@@ -163,7 +163,7 @@ export function CinematicIntro({ tenant, onComplete }: CinematicIntroProps) {
                 '0 12px 44px rgba(0, 0, 0, 0.65), 0 2px 14px rgba(0, 47, 95, 0.85)',
             }}
           >
-            <span className="text-white">Imóvel </span>
+            <span className="text-white">Imóvel</span>
             <span
               className="bg-clip-text text-transparent"
               style={{
@@ -171,7 +171,7 @@ export function CinematicIntro({ tenant, onComplete }: CinematicIntroProps) {
                   'linear-gradient(135deg, #FFD29D 0%, #F58220 48%, #FF9F45 100%)',
               }}
             >
-              Ici
+              ici
             </span>
           </motion.h1>
 
@@ -219,7 +219,7 @@ export function CinematicIntro({ tenant, onComplete }: CinematicIntroProps) {
           transition={{ duration: 0.8, delay: 1.75, ease: [0.16, 1, 0.3, 1] }}
           className="mt-2 sm:mt-3 text-xs sm:text-sm font-medium text-slate-200/90 tracking-[0.08em]"
         >
-          Imóvel Aqui (@imovel_ici) · {tenant.creci || 'Credenciada Quadraimob'} ·{' '}
+          Imóvelici (@imovel_ici) · {tenant.creci || 'Credenciada Quadraimob'} ·{' '}
           {tenant.phone || '(61) 98448-1401'}
         </motion.p>
       </div>

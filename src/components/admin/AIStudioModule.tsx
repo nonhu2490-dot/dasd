@@ -379,7 +379,7 @@ export function AIStudioModule({ properties, onSaveProperty }: AIStudioModulePro
             Inteligência Artificial Aplicada ao Portfólio
           </p>
           <h2 className="font-display text-2xl font-semibold">
-            Estúdio de IA Imobiliária — Imóvel Ici
+            Estúdio de IA Imobiliária — Imóvelici
           </h2>
         </div>
 
@@ -753,7 +753,7 @@ export function AIStudioModule({ properties, onSaveProperty }: AIStudioModulePro
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="font-display text-xl font-semibold">
-                Gerador de Descrições Comerciais — Imóvel Ici
+                Gerador de Descrições Comerciais — Imóvelici
               </h3>
               <p className="text-xs text-[var(--ink-muted)] mt-1">
                 Redige descrição editorial para o portal, legenda para Instagram e palavras-chave

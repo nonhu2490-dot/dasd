@@ -24,7 +24,7 @@ function resolveSimpleLocalReply(
 ): string | null {
   const q = question.toLowerCase();
   if (q.includes('bairro') || q.includes('regi') || q.includes('onde')) {
-    return `Atuamos em todo o Distrito Federal: ${tenant.regions.join(', ')} e regiões próximas. Fale com a Imóvel Ici pelo WhatsApp ${tenant.phone || '(61) 98448-1401'} para receber opções sob medida!`;
+    return `Atuamos em todo o Distrito Federal: ${tenant.regions.join(', ')} e regiões próximas. Fale com a Imóvelici pelo WhatsApp ${tenant.phone || '(61) 98448-1401'} para receber opções sob medida!`;
   }
   if (q.includes('noroeste') || q.includes('cobertura')) {
     return `No Setor Noroeste temos a Cobertura Duplex SQNW 106 (613 m², 4 suítes, 6 vagas, vista Parque Burle Marx — R$ 9.500.000), o Demartini Noroeste (Apto 609 com 2 vagas soltas) e o lançamento Moment Noroeste.`;
@@ -39,7 +39,7 @@ function resolveSimpleLocalReply(
     return `Nosso telefone e WhatsApp direto é ${tenant.phone || '(61) 98448-1401'}. Você também nos encontra no Instagram @imovel_ici e no YouTube @imovel_ici!`;
   }
   if (q.includes('quadra') || q.includes('credenciad')) {
-    return `A Imóvel Ici (@imovel_ici) é credenciada Quadraimob, garantindo acesso direto às melhores tabelas de construtoras e lançamentos no DF.`;
+    return `A Imóvelici (@imovel_ici) é credenciada Quadraimob, garantindo acesso direto às melhores tabelas de construtoras e lançamentos no DF.`;
   }
   return null;
 }
@@ -68,7 +68,7 @@ export function VirtualAssistantWidget({
 
   const whatsappUrl = buildWhatsAppLink(
     tenant.whatsapp,
-    `Olá! Conversei com a ${assistantName} no site da Imóvel Ici (@imovel_ici) e quero atendimento.`
+    `Olá! Conversei com a ${assistantName} no site da Imóvelici (@imovel_ici) e quero atendimento.`
   );
   const instagramUrl = tenant.instagramUrl || 'https://www.instagram.com/imovel_ici/';
 
@@ -106,7 +106,7 @@ export function VirtualAssistantWidget({
         {
           id: `a_${Date.now()}`,
           sender: 'assistant',
-          text: `Fale diretamente com o corretor da Imóvel Ici pelo WhatsApp ${tenant.phone || '(61) 98448-1401'} ou Instagram @imovel_ici para receber atendimento imediato!`,
+          text: `Fale diretamente com o corretor da Imóvelici pelo WhatsApp ${tenant.phone || '(61) 98448-1401'} ou Instagram @imovel_ici para receber atendimento imediato!`,
         },
       ]);
     } finally {
@@ -146,7 +146,7 @@ export function VirtualAssistantWidget({
                     {assistantName}
                   </p>
                   <p className="text-[11px] text-white/85 truncate">
-                    {assistantRole} · Imóvel Ici
+                    {assistantRole} · Imóvelici
                   </p>
                 </div>
               </div>

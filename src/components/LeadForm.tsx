@@ -22,7 +22,7 @@ export function LeadForm({
   defaultInterest = 'visita',
   sourcePage = '/',
   heading = 'Solicite atendimento ou agende uma visita',
-  subheading = 'Atendimento consultivo pela Imóvel Ici — Imóvel Aqui (Credenciada Quadraimob) em Brasília - DF.',
+  subheading = 'Atendimento consultivo pela Imóvelici (Credenciada Quadraimob) em Brasília - DF.',
 }: LeadFormProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');

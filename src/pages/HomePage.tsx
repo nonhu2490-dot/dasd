@@ -436,7 +436,7 @@ export function HomePage({
               Imóveis em Destaque no DF
             </h2>
             <p className="text-sm text-[#52657E] mt-0.5 tabular-nums">
-              {publishedProps.length} oportunidades selecionadas pela Imóvel Ici (@imovel_ici)
+              {publishedProps.length} oportunidades selecionadas pela Imóvelici (@imovel_ici)
             </p>
           </div>
 
@@ -623,7 +623,7 @@ export function HomePage({
                 Busque por Região no Distrito Federal
               </h2>
               <p className="text-sm text-[#52657E] mt-0.5">
-                Principais bairros e regiões administrativas atendidas pela Imóvel Ici
+                Principais bairros e regiões administrativas atendidas pela Imóvelici
               </p>
             </div>
 
@@ -712,7 +712,7 @@ export function HomePage({
                 <div>
                   <h2 className="font-display text-2xl font-extrabold text-[#1A2B44]">
                     <span className="text-[#004488]">Imóvel</span>
-                    <span className="text-[#F58220]">Ici</span> — Imóvel Aqui
+                    <span className="text-[#F58220]">ici</span>
                   </h2>
                   <p className="text-xs font-bold text-[#52657E]">
                     {tenant.slogan} · {tenant.creci} · Brasília - DF
@@ -806,7 +806,7 @@ export function HomePage({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-4">
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1A2B44] text-balance">
-              Fale direto com a Imóvel Ici e receba as melhores opções
+              Fale direto com a Imóvelici e receba as melhores opções
             </h2>
             <p className="text-sm text-[#52657E] leading-relaxed">
               Quer agendar visita, receber fotos, plantas ou consultar a tabela atualizada
@@ -830,7 +830,7 @@ export function HomePage({
               tenant={tenant}
               sourcePage="/"
               heading="Receber opções no seu WhatsApp"
-              subheading="Retorno rápido e direto da equipe Imóvel Ici (@imovel_ici · Credenciada Quadraimob)."
+              subheading="Retorno rápido e direto da equipe Imóvelici (@imovel_ici · Credenciada Quadraimob)."
             />
           </div>
         </div>

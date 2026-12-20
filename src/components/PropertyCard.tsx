@@ -46,7 +46,7 @@ export function PropertyCard({
 
   const waUrl = buildWhatsAppLink(
     whatsapp,
-    `Olá! Vi o imóvel "${property.title}" (${property.neighborhood} - DF) no site Imóvel Ici e gostaria de mais informações.`
+    `Olá! Vi o imóvel "${property.title}" (${property.neighborhood} - DF) no site Imóvelici e gostaria de mais informações.`
   );
 
   const photoCount = Math.max(1, property.images?.length || 1);

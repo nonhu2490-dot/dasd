@@ -10,7 +10,7 @@ interface BrandLogoProps {
 
 export function BrandLogo({
   src,
-  alt = 'Imóvel Ici — Imóvel Aqui',
+  alt = 'Imóvelici',
   className = 'h-12 w-12',
   tone = 'on-light',
 }: BrandLogoProps) {
