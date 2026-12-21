@@ -87,6 +87,12 @@ import {
 } from '../lib/firebase';
 import { fileToDataUrl, formatBRL, formatParkingLabel } from '../lib/formatters';
 import { AIStudioModule } from '../components/admin/AIStudioModule';
+import {
+  DEFAULT_CITY_OPTIONS,
+  DEFAULT_NEIGHBORHOOD_OPTIONS,
+  SelectOrAddField,
+  mergeUniqueOptions,
+} from '../components/admin/LocationPicker';
 import { BrandLogo } from '../components/BrandLogo';
 
 interface AdminPageProps {
@@ -170,6 +176,88 @@ export function AdminPage({
   const [autoSetupNote, setAutoSetupNote] = useState('');
   const [syncBusy, setSyncBusy] = useState(false);
   const autoSeededRef = useRef<Set<string>>(new Set());
+
+  // Custom Cities & Neighborhoods (persisted locally & synced to tenant.regions)
+  const [customCities, setCustomCities] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('imovelici_custom_cities_v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const [customNeighborhoods, setCustomNeighborhoods] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('imovelici_custom_neighborhoods_v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const cityOptions = mergeUniqueOptions([
+    [tenant.city],
+    properties.map((p) => p.city),
+    developments.map((d) => d.city),
+    customCities,
+    DEFAULT_CITY_OPTIONS,
+  ]);
+
+  const neighborhoodOptions = mergeUniqueOptions([
+    tenant.regions || [],
+    properties.map((p) => p.neighborhood),
+    developments.map((d) => d.neighborhood),
+    customNeighborhoods,
+    DEFAULT_NEIGHBORHOOD_OPTIONS,
+  ]);
+
+  const handleAddCustomCity = (cityName: string) => {
+    const clean = cityName.trim().slice(0, 80);
+    if (!clean) return;
+    const next = mergeUniqueOptions([customCities, [clean]]);
+    setCustomCities(next);
+    try {
+      window.localStorage.setItem('imovelici_custom_cities_v1', JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+    notify(`Cidade "${clean}" adicionada à lista.`);
+  };
+
+  const handleAddCustomNeighborhood = (neighborhoodName: string) => {
+    const clean = neighborhoodName.trim().slice(0, 100);
+    if (!clean) return;
+    const nextLocal = mergeUniqueOptions([customNeighborhoods, [clean]]);
+    setCustomNeighborhoods(nextLocal);
+    try {
+      window.localStorage.setItem(
+        'imovelici_custom_neighborhoods_v1',
+        JSON.stringify(nextLocal)
+      );
+    } catch {
+      // ignore storage errors
+    }
+
+    const currentRegions = Array.isArray(tenant.regions) ? tenant.regions : [];
+    const existsInRegions = currentRegions.some(
+      (r) => r.trim().toLocaleLowerCase('pt-BR') === clean.toLocaleLowerCase('pt-BR')
+    );
+    if (!existsInRegions && currentRegions.length < 30) {
+      const updatedTenant: TenantConfig = {
+        ...tenant,
+        regions: [...currentRegions, clean],
+      };
+      setTenant(updatedTenant);
+      apiAdminUpdateTenant(updatedTenant).catch(() => {});
+      syncTenantToFirestore(updatedTenant).catch(() => {});
+      onDataChanged(updatedTenant.tenantId).catch(() => {});
+      notify(`Bairro "${clean}" adicionado e salvo nas regiões do site.`);
+    } else {
+      notify(`Bairro "${clean}" adicionado à lista.`);
+    }
+  };
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -1110,21 +1198,39 @@ export function AdminPage({
                     </select>
                   </label>
 
-                  <label className="space-y-1 text-xs">
-                    <span className="font-medium">Região / Bairro (DF)</span>
-                    <input
-                      type="text"
-                      value={editingProperty.neighborhood || ''}
-                      onChange={(e) =>
-                        setEditingProperty({
-                          ...editingProperty,
-                          neighborhood: e.target.value,
-                        })
-                      }
-                      placeholder="Ex.: Noroeste, Guará II, Park Sul..."
-                      className="w-full h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
-                    />
-                  </label>
+                  <SelectOrAddField
+                    label="Bairro / Região"
+                    icon
+                    value={editingProperty.neighborhood || ''}
+                    options={neighborhoodOptions}
+                    placeholder="Ex.: Jardim Mangueiral, Setor O..."
+                    addOptionLabel="Adicionar novo bairro..."
+                    maxLength={100}
+                    onChange={(nextNeighborhood) =>
+                      setEditingProperty({
+                        ...editingProperty,
+                        neighborhood: nextNeighborhood,
+                      })
+                    }
+                    onAddNew={handleAddCustomNeighborhood}
+                  />
+
+                  <SelectOrAddField
+                    label="Cidade"
+                    icon
+                    value={editingProperty.city || tenant.city || 'Brasília - DF'}
+                    options={cityOptions}
+                    placeholder="Ex.: Anápolis - GO, Brasília - DF..."
+                    addOptionLabel="Adicionar nova cidade..."
+                    maxLength={80}
+                    onChange={(nextCity) =>
+                      setEditingProperty({
+                        ...editingProperty,
+                        city: nextCity,
+                      })
+                    }
+                    onAddNew={handleAddCustomCity}
+                  />
 
                   <label className="space-y-1 text-xs">
                     <span className="font-medium">Ponto de referência</span>
@@ -1527,7 +1633,7 @@ export function AdminPage({
                         {p.title}
                       </td>
                       <td className="py-3 px-4 text-[var(--ink-muted)]">
-                        {p.neighborhood} · {p.propertyType}
+                        {p.neighborhood} · {p.city || tenant.city || 'Brasília - DF'} · {p.propertyType}
                       </td>
                       <td className="py-3 px-4 font-mono-tabular">
                         {p.salePrice > 0 ? `V: ${formatBRL(p.salePrice)}` : ''}
@@ -1587,16 +1693,18 @@ export function AdminPage({
         {/* 4. DEVELOPMENTS */}
         {section === 'developments' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h1 className="font-display text-3xl font-semibold">Empreendimentos</h1>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="font-display text-3xl font-semibold">
+                Empreendimentos &amp; Lançamentos
+              </h1>
               <button
                 type="button"
                 onClick={() =>
                   setEditingDev({
                     tenantId: tenant.tenantId,
-                    neighborhood: 'Noroeste',
-                    city: tenant.city,
-                    stage: 'pronto',
+                    neighborhood: tenant.regions[0] || 'Noroeste',
+                    city: tenant.city || 'Brasília - DF',
+                    stage: 'lancamento',
                     published: true,
                     amenities: [],
                   })
@@ -1604,37 +1712,53 @@ export function AdminPage({
                 className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-[var(--accent-color)] text-[var(--accent-text)]"
               >
                 <Plus className="w-4 h-4" />
-                Novo Empreendimento
+                Novo Empreendimento / Lançamento
               </button>
             </div>
 
             {editingDev && (
               <div className="bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-xl p-6 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                   <label className="space-y-1">
-                    <span>Nome *</span>
+                    <span className="font-medium">Nome *</span>
                     <input
                       type="text"
                       value={editingDev.name || ''}
                       onChange={(e) =>
                         setEditingDev({ ...editingDev, name: e.target.value })
                       }
+                      placeholder="Ex.: Residencial Parque Verde"
                       className="w-full h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
                     />
                   </label>
+                  <SelectOrAddField
+                    label="Bairro / Região"
+                    icon
+                    value={editingDev.neighborhood || ''}
+                    options={neighborhoodOptions}
+                    placeholder="Ex.: Jardim Mangueiral, Setor O..."
+                    addOptionLabel="Adicionar novo bairro..."
+                    maxLength={100}
+                    onChange={(nextNeighborhood) =>
+                      setEditingDev({ ...editingDev, neighborhood: nextNeighborhood })
+                    }
+                    onAddNew={handleAddCustomNeighborhood}
+                  />
+                  <SelectOrAddField
+                    label="Cidade"
+                    icon
+                    value={editingDev.city || tenant.city || 'Brasília - DF'}
+                    options={cityOptions}
+                    placeholder="Ex.: Valparaíso - GO, Brasília - DF..."
+                    addOptionLabel="Adicionar nova cidade..."
+                    maxLength={80}
+                    onChange={(nextCity) =>
+                      setEditingDev({ ...editingDev, city: nextCity })
+                    }
+                    onAddNew={handleAddCustomCity}
+                  />
                   <label className="space-y-1">
-                    <span>Bairro</span>
-                    <input
-                      type="text"
-                      value={editingDev.neighborhood || ''}
-                      onChange={(e) =>
-                        setEditingDev({ ...editingDev, neighborhood: e.target.value })
-                      }
-                      className="w-full h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span>Estágio</span>
+                    <span className="font-medium">Estágio</span>
                     <select
                       value={editingDev.stage || 'pronto'}
                       onChange={(e) =>
@@ -1732,7 +1856,7 @@ export function AdminPage({
                 >
                   <div>
                     <p className="text-xs text-[var(--ink-muted)]">
-                      {d.neighborhood} · {d.stage}
+                      {d.neighborhood} · {d.city || tenant.city || 'Brasília - DF'} · {d.stage}
                     </p>
                     <p className="font-display text-xl font-semibold mt-0.5">{d.name}</p>
                     <p className="text-xs text-[var(--ink-muted)] mt-1 line-clamp-2">
@@ -1803,17 +1927,19 @@ export function AdminPage({
                       className="w-full h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
                     />
                   </label>
-                  <label className="space-y-1">
-                    <span>Região alvo</span>
-                    <input
-                      type="text"
-                      value={editingLp.targetRegion || ''}
-                      onChange={(e) =>
-                        setEditingLp({ ...editingLp, targetRegion: e.target.value })
-                      }
-                      className="w-full h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
-                    />
-                  </label>
+                  <SelectOrAddField
+                    label="Região / Bairro alvo"
+                    icon
+                    value={editingLp.targetRegion || ''}
+                    options={neighborhoodOptions}
+                    placeholder="Ex.: Noroeste, Águas Claras..."
+                    addOptionLabel="Adicionar novo bairro..."
+                    maxLength={100}
+                    onChange={(nextRegion) =>
+                      setEditingLp({ ...editingLp, targetRegion: nextRegion })
+                    }
+                    onAddNew={handleAddCustomNeighborhood}
+                  />
                   <label className="md:col-span-2 space-y-1">
                     <span>Manchete principal *</span>
                     <input
@@ -2161,7 +2287,7 @@ export function AdminPage({
                     type="text"
                     value={tenant.domain}
                     onChange={(e) => setTenant({ ...tenant, domain: e.target.value })}
-                    placeholder="www.adsimoveis.com.br"
+                    placeholder="www.imovelici.com.br"
                     className="w-full h-9 px-3 bg-[var(--canvas-bg)] border border-[var(--border-color)] rounded-lg"
                   />
                 </label>
